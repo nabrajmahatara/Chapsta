@@ -55,22 +55,63 @@ router.get('/search', protect, async (req, res) => {
   }
 });
 
-router.patch('/me', protect, upload.single('avatar'), async (req, res) => {
-  try {
-    const { displayName, bio, isPrivate } = req.body;
-    if (displayName !== undefined) req.user.displayName = displayName.trim();
-    if (bio !== undefined) req.user.bio = bio.trim();
-    if (isPrivate !== undefined) {
-      req.user.isPrivate = isPrivate === true || isPrivate === 'true';
-    }
-    if (req.file) {
-      req.user.avatarUrl = `/uploads/${req.file.filename}`;
-    }
+router.patch(
+  '/me',
+  protect,
+  upload.fields([
+    { name: 'avatar', maxCount: 1 },
+    { name: 'cover', maxCount: 1 },
+  ]),
+  async (req, res) => {
+    try {
+      const { displayName, bio, isPrivate, coverText, usernameFont, appTheme } = req.body;
+      if (displayName !== undefined) req.user.displayName = displayName.trim();
+      if (bio !== undefined) req.user.bio = bio.trim();
+      if (coverText !== undefined) req.user.coverText = coverText.trim();
+      if (usernameFont !== undefined) req.user.usernameFont = usernameFont;
+      if (appTheme !== undefined) req.user.appTheme = appTheme;
+      if (isPrivate !== undefined) {
+        req.user.isPrivate = isPrivate === true || isPrivate === 'true';
+      }
+      if (req.files?.avatar?.[0]) {
+        req.user.avatarUrl = `/uploads/${req.files.avatar[0].filename}`;
+      }
+      if (req.files?.cover?.[0]) {
+        req.user.coverUrl = `/uploads/${req.files.cover[0].filename}`;
+      }
 
-    await req.user.save();
-    res.json({ user: req.user.toSafeJSON() });
+      await req.user.save();
+      res.json({ user: req.user.toSafeJSON() });
+    } catch (err) {
+      res.status(400).json({ error: err.message || 'Profile update failed' });
+    }
+  }
+);
+
+router.post('/:userId/block', protect, async (req, res) => {
+  try {
+    const targetId = req.params.userId;
+    if (targetId === req.user._id.toString()) {
+      return res.status(400).json({ error: 'You cannot block yourself' });
+    }
+    if (!req.user.blockedUsers.some((id) => id.toString() === targetId)) {
+      req.user.blockedUsers.push(targetId);
+      await req.user.save();
+    }
+    res.json({ blockedUsers: req.user.blockedUsers.map((id) => id.toString()) });
   } catch {
-    res.status(500).json({ error: 'Profile update failed' });
+    res.status(500).json({ error: 'Failed to block user' });
+  }
+});
+
+router.delete('/:userId/block', protect, async (req, res) => {
+  try {
+    const targetId = req.params.userId;
+    req.user.blockedUsers = req.user.blockedUsers.filter((id) => id.toString() !== targetId);
+    await req.user.save();
+    res.json({ blockedUsers: req.user.blockedUsers.map((id) => id.toString()) });
+  } catch {
+    res.status(500).json({ error: 'Failed to unblock user' });
   }
 });
 

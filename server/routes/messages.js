@@ -43,19 +43,33 @@ function serializeMessage(msg) {
   };
 }
 
+function serializeConversation(conv, selfId) {
+  const sid = selfId.toString();
+  return {
+    id: conv._id.toString(),
+    isGroup: Boolean(conv.isGroup),
+    groupName: conv.groupName || '',
+    admins: (conv.admins || []).map((a) => a.toString()),
+    theme: conv.theme || 'default',
+    isMuted: (conv.mutedBy || []).some((id) => id.toString() === sid),
+    isArchived: (conv.archivedBy || []).some((id) => id.toString() === sid),
+    disappearingMode: conv.disappearingMode,
+    lastMessageAt: conv.lastMessageAt,
+    participants: conv.participants.map((p) => (p.toSafeJSON ? p.toSafeJSON() : p)),
+  };
+}
+
 router.get('/conversations', protect, async (req, res) => {
   try {
     const convs = await Conversation.find({ participants: req.user._id })
-      .populate('participants', 'username displayName avatarUrl isOnline lastSeen')
+      .populate(
+        'participants',
+        'username displayName avatarUrl coverUrl coverText usernameFont isVerified role isOnline lastSeen'
+      )
       .sort({ lastMessageAt: -1 });
 
     res.json({
-      conversations: convs.map((c) => ({
-        id: c._id.toString(),
-        disappearingMode: c.disappearingMode,
-        lastMessageAt: c.lastMessageAt,
-        participants: c.participants.map((p) => (p.toSafeJSON ? p.toSafeJSON() : p)),
-      })),
+      conversations: convs.map((c) => serializeConversation(c, req.user._id)),
     });
   } catch {
     res.status(500).json({ error: 'Failed to load conversations' });
@@ -72,31 +86,127 @@ router.post('/conversations', protect, async (req, res) => {
     const allowed = await canInteract(req.user._id, peerId);
     if (!allowed) {
       return res.status(403).json({
-        error: 'Follow request must be confirmed before chatting with this user',
+        error: 'Follow request must be confirmed (and not blocked) before chatting',
       });
     }
 
     let conv = await Conversation.findOne({
+      isGroup: { $ne: true },
       participants: { $all: [req.user._id, peerId], $size: 2 },
-    }).populate('participants', 'username displayName avatarUrl isOnline lastSeen');
+    }).populate(
+      'participants',
+      'username displayName avatarUrl coverUrl coverText usernameFont isVerified role isOnline lastSeen'
+    );
 
     if (!conv) {
       conv = await Conversation.create({
         participants: [req.user._id, peerId],
       });
-      await conv.populate('participants', 'username displayName avatarUrl isOnline lastSeen');
+      await conv.populate(
+        'participants',
+        'username displayName avatarUrl coverUrl coverText usernameFont isVerified role isOnline lastSeen'
+      );
     }
 
-    res.json({
-      conversation: {
-        id: conv._id.toString(),
-        disappearingMode: conv.disappearingMode,
-        lastMessageAt: conv.lastMessageAt,
-        participants: conv.participants.map((p) => (p.toSafeJSON ? p.toSafeJSON() : p)),
-      },
-    });
+    res.json({ conversation: serializeConversation(conv, req.user._id) });
   } catch {
     res.status(500).json({ error: 'Failed to open conversation' });
+  }
+});
+
+router.post('/groups', protect, async (req, res) => {
+  try {
+    const { groupName, participantIds = [] } = req.body;
+    if (!groupName || !groupName.trim()) {
+      return res.status(400).json({ error: 'Group name is required' });
+    }
+    const uniqueIds = Array.from(
+      new Set([req.user._id.toString(), ...participantIds.map((id) => id.toString())])
+    );
+    if (uniqueIds.length < 2) {
+      return res.status(400).json({ error: 'Select at least 1 other confirmed connection' });
+    }
+
+    for (const pid of uniqueIds) {
+      if (pid !== req.user._id.toString() && !(await canInteract(req.user._id, pid))) {
+        return res.status(403).json({ error: 'All group members must be confirmed connections' });
+      }
+    }
+
+    const conv = await Conversation.create({
+      isGroup: true,
+      groupName: groupName.trim(),
+      participants: uniqueIds,
+      admins: [req.user._id],
+    });
+    await conv.populate(
+      'participants',
+      'username displayName avatarUrl coverUrl coverText usernameFont isVerified role isOnline lastSeen'
+    );
+
+    res.status(201).json({ conversation: serializeConversation(conv, req.user._id) });
+  } catch {
+    res.status(500).json({ error: 'Failed to create group chat' });
+  }
+});
+
+router.patch('/conversations/:id/theme', protect, async (req, res) => {
+  try {
+    const { theme } = req.body;
+    if (!['default', 'love', 'cyber', 'sunset', 'matrix', 'pastel'].includes(theme)) {
+      return res.status(400).json({ error: 'Invalid chat theme' });
+    }
+    const conv = await Conversation.findOneAndUpdate(
+      { _id: req.params.id, participants: req.user._id },
+      { theme },
+      { new: true }
+    );
+    if (!conv) return res.status(404).json({ error: 'Conversation not found' });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`conv:${conv._id.toString()}`).emit('conversation:theme', {
+        conversationId: conv._id.toString(),
+        theme,
+      });
+    }
+    res.json({ theme: conv.theme });
+  } catch {
+    res.status(500).json({ error: 'Failed to update chat theme' });
+  }
+});
+
+router.patch('/conversations/:id/mute', protect, async (req, res) => {
+  try {
+    const conv = await Conversation.findOne({ _id: req.params.id, participants: req.user._id });
+    if (!conv) return res.status(404).json({ error: 'Conversation not found' });
+
+    const sid = req.user._id.toString();
+    const idx = conv.mutedBy.findIndex((id) => id.toString() === sid);
+    if (idx >= 0) conv.mutedBy.splice(idx, 1);
+    else conv.mutedBy.push(req.user._id);
+    await conv.save();
+
+    res.json({ isMuted: idx < 0 });
+  } catch {
+    res.status(500).json({ error: 'Failed to toggle mute' });
+  }
+});
+
+router.patch('/conversations/:id/archive', protect, async (req, res) => {
+  try {
+    const conv = await Conversation.findOne({ _id: req.params.id, participants: req.user._id });
+    if (!conv) return res.status(404).json({ error: 'Conversation not found' });
+
+    const sid = req.user._id.toString();
+    const idx = conv.archivedBy.findIndex((id) => id.toString() === sid);
+    if (idx >= 0) conv.archivedBy.splice(idx, 1);
+    else conv.archivedBy.push(req.user._id);
+    await conv.save();
+
+    res.json({ isArchived: idx < 0 });
+  } catch {
+    res.status(500).json({ error: 'Failed to toggle archive' });
   }
 });
 
@@ -165,9 +275,11 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
       return res.status(404).json({ error: 'Conversation not found' });
     }
 
-    const peerId = conv.participants.find((p) => p.toString() !== req.user._id.toString());
-    if (peerId && !(await canInteract(req.user._id, peerId))) {
-      return res.status(403).json({ error: 'Follow confirmation required to send messages' });
+    if (!conv.isGroup) {
+      const peerId = conv.participants.find((p) => p.toString() !== req.user._id.toString());
+      if (peerId && !(await canInteract(req.user._id, peerId))) {
+        return res.status(403).json({ error: 'Follow confirmation required to send messages' });
+      }
     }
 
     const mode = req.body.disappearingMode || conv.disappearingMode;

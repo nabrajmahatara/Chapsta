@@ -33,6 +33,40 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    coverUrl: {
+      type: String,
+      default: '',
+    },
+    coverText: {
+      type: String,
+      maxlength: 80,
+      default: '',
+    },
+    usernameFont: {
+      type: String,
+      enum: ['default', 'serif', 'mono', 'cursive', 'cyber', 'bubble'],
+      default: 'default',
+    },
+    appTheme: {
+      type: String,
+      enum: ['midnight', 'neon', 'aurora', 'rose', 'ocean', 'light'],
+      default: 'midnight',
+    },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    blockedUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     bio: {
       type: String,
       maxlength: 160,
@@ -61,6 +95,13 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     email: this.email,
     displayName: this.displayName || this.username,
     avatarUrl: this.avatarUrl,
+    coverUrl: this.coverUrl,
+    coverText: this.coverText,
+    usernameFont: this.usernameFont,
+    appTheme: this.appTheme,
+    role: this.role,
+    isVerified: this.isVerified,
+    blockedUsers: (this.blockedUsers || []).map((id) => id.toString()),
     bio: this.bio,
     isPrivate: this.isPrivate,
     isOnline: this.isOnline,

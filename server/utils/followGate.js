@@ -1,12 +1,23 @@
 import Follow from '../models/Follow.js';
+import User from '../models/User.js';
 
 /**
- * Returns true if userA and userB have at least one confirmed (accepted)
- * follow relationship in either direction.
+ * Returns true if neither user has blocked the other AND they have at least
+ * one confirmed (accepted) follow relationship in either direction.
  */
 export async function canInteract(userIdA, userIdB) {
   if (!userIdA || !userIdB) return false;
   if (userIdA.toString() === userIdB.toString()) return true;
+
+  const [userA, userB] = await Promise.all([
+    User.findById(userIdA).select('blockedUsers').lean(),
+    User.findById(userIdB).select('blockedUsers').lean(),
+  ]);
+
+  if (!userA || !userB) return false;
+  const aBlockedB = (userA.blockedUsers || []).some((id) => id.toString() === userIdB.toString());
+  const bBlockedA = (userB.blockedUsers || []).some((id) => id.toString() === userIdA.toString());
+  if (aBlockedB || bBlockedA) return false;
 
   const accepted = await Follow.findOne({
     status: 'accepted',

@@ -1,0 +1,83 @@
+import { Router } from 'express';
+import User from '../models/User.js';
+import { protect } from '../middleware/authMiddleware.js';
+
+const router = Router();
+
+const VALID_EFFECTS = ['bomb', 'confetti', 'hearts', 'fireworks', 'glitch'];
+
+function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ error: 'Admin access required' });
+  }
+  next();
+}
+
+router.get('/users', protect, requireAdmin, async (_req, res) => {
+  try {
+    const users = await User.find({}).sort({ createdAt: 1 });
+    res.json({ users: users.map((u) => u.toSafeJSON()) });
+  } catch {
+    res.status(500).json({ error: 'Failed to load users' });
+  }
+});
+
+router.patch('/users/:userId/verify', protect, requireAdmin, async (req, res) => {
+  try {
+    const target = await User.findById(req.params.userId);
+    if (!target) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    target.isVerified =
+      req.body.isVerified !== undefined ? Boolean(req.body.isVerified) : !target.isVerified;
+    await target.save();
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('user:verified', { userId: target._id.toString(), isVerified: target.isVerified });
+    }
+
+    res.json({ user: target.toSafeJSON() });
+  } catch {
+    res.status(500).json({ error: 'Failed to update verification' });
+  }
+});
+
+router.post('/effect', protect, requireAdmin, async (req, res) => {
+  try {
+    const { targetUserId, effect = 'bomb', message } = req.body;
+    if (!VALID_EFFECTS.includes(effect)) {
+      return res.status(400).json({ error: 'Invalid effect type' });
+    }
+    if (!targetUserId) {
+      return res.status(400).json({ error: 'targetUserId is required' });
+    }
+
+    const payload = {
+      effect,
+      fromAdmin: req.user.username,
+      message:
+        message ||
+        (effect === 'bomb'
+          ? `💣 Admin @${req.user.username} bombed you!`
+          : `✨ Admin @${req.user.username} sent ${effect}!`),
+      timestamp: new Date().toISOString(),
+    };
+
+    const io = req.app.get('io');
+    if (io) {
+      if (targetUserId === 'all') {
+        io.emit('admin:effect', payload);
+      } else {
+        io.to(`user:${targetUserId}`).emit('admin:effect', payload);
+      }
+    }
+
+    res.json({ ok: true, payload });
+  } catch {
+    res.status(500).json({ error: 'Failed to send admin effect' });
+  }
+});
+
+export default router;
