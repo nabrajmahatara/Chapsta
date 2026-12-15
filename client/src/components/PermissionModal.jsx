@@ -19,8 +19,14 @@ export default function PermissionModal({ permKey, onAllow, onCancel }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-      <div className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] p-5 shadow-2xl space-y-4">
+    <div
+      onClick={onCancel}
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] p-5 shadow-2xl space-y-4"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="h-10 w-10 rounded-xl bg-[var(--wash-blue)]/15 border border-[var(--wash-blue)]/30 flex items-center justify-center text-[var(--wash-blue)]">

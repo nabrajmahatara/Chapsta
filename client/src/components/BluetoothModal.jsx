@@ -60,8 +60,14 @@ export default function BluetoothModal({ onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
+    <div
+      onClick={handleClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
+      >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--line-card)]">
           <div className="flex items-center gap-2">
             <Bluetooth className="h-4 w-4 text-[var(--wash-blue)]" />

@@ -192,8 +192,14 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
       ))}
 
       {activeStory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl">
+        <div
+          onClick={() => setActiveStory(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl"
+          >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line-card)]">
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold">@{activeStory.author?.username}</span>

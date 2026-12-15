@@ -56,8 +56,14 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   const avatarPreview = avatarFile ? URL.createObjectURL(avatarFile) : resolveMediaUrl(user.avatarUrl);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col"
+      >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--line-card)]">
           <h3 className="text-sm font-semibold">Edit Profile, Cover &amp; Themes</h3>
           <button

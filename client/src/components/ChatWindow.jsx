@@ -469,7 +469,12 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
 
           {/* Level 4 Popup (Lightest surface in dark mode) */}
           {showOptions && (
-            <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3.5 shadow-2xl space-y-3">
+            <>
+              <div
+                onClick={() => setShowOptions(false)}
+                className="fixed inset-0 z-20"
+              />
+              <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3.5 shadow-2xl space-y-3">
               <div>
                 <label className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1 mb-1">
                   <Palette className="h-3 w-3 text-[var(--wash-blue)]" /> Chat Theme
@@ -536,6 +541,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                 )}
               </div>
             </div>
+            </>
           )}
         </div>
       </div>
@@ -752,7 +758,15 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
               </button>
 
               {activeEmojiMsg === msg.id && (
-                <div className="absolute z-30 right-3 -top-11 flex flex-col items-end gap-1.5">
+                <>
+                  <div
+                    onClick={() => {
+                      setActiveEmojiMsg(null);
+                      setShowMoreEmojis(false);
+                    }}
+                    className="fixed inset-0 z-20"
+                  />
+                  <div className="absolute z-30 right-3 -top-11 flex flex-col items-end gap-1.5">
                   <div className="flex items-center gap-1.5 rounded-xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-3 py-1.5 shadow-2xl">
                     {QUICK_REACTIONS.map((emoji) => (
                       <button
@@ -804,6 +818,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                     </div>
                   )}
                 </div>
+                </>
               )}
             </div>
           );
