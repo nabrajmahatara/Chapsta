@@ -136,8 +136,12 @@ export default function HomePage({ onOpenLegal }) {
       data-theme={user.appTheme || 'midnight'}
       className="h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)] wash-glow overflow-hidden"
     >
-      {/* Zone 1: Global Navigation Rail (Jakob's + Fitts's Law, 44px targets aligned on line) */}
-      <nav className="w-14 sm:w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col items-center justify-between py-3">
+      {/* Zone 1: Global Navigation Rail (hidden when inside a chat to maximize chat space) */}
+      <nav
+        className={`${
+          activeConv ? 'hidden' : 'flex'
+        } w-14 sm:w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col items-center justify-between py-3`}
+      >
         <div className="flex flex-col items-center gap-2 w-full">
           <div className="h-11 w-11 rounded-xl bg-[var(--butter)] flex items-center justify-center mb-2 shadow">
             <Flame className="h-5 w-5 text-[var(--butter-text)]" />
@@ -447,7 +451,9 @@ export default function HomePage({ onOpenLegal }) {
             </button>
           </div>
         )}
-        <StoryBar />
+        <div className={activeConv ? 'hidden md:block' : 'block'}>
+          <StoryBar />
+        </div>
         <div className="flex-1 min-h-0">
           {activeConv ? (
             <ChatWindow

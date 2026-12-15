@@ -298,8 +298,8 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             <button
               type="button"
               onClick={onBack}
-              className="md:hidden h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
-              title="Back to chats"
+              className="h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
+              title="Back"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
