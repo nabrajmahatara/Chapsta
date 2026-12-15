@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 export function usePwaInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [deferredPrompt, setDeferredPrompt] = useState(
+    () => (typeof window !== 'undefined' ? window.__chapstaInstallPrompt : null)
+  );
   const [isInstalled, setIsInstalled] = useState(false);
   const [installTip, setInstallTip] = useState('');
 
@@ -10,30 +12,46 @@ export function usePwaInstall() {
       setIsInstalled(true);
     }
 
+    if (window.__chapstaInstallPrompt) {
+      setDeferredPrompt(window.__chapstaInstallPrompt);
+    }
+
+    const onReady = () => {
+      if (window.__chapstaInstallPrompt) {
+        setDeferredPrompt(window.__chapstaInstallPrompt);
+      }
+    };
+
     const onBeforeInstall = (e) => {
       e.preventDefault();
+      window.__chapstaInstallPrompt = e;
       setDeferredPrompt(e);
     };
 
     const onAppInstalled = () => {
+      window.__chapstaInstallPrompt = null;
       setDeferredPrompt(null);
       setIsInstalled(true);
       setInstallTip('');
     };
 
+    window.addEventListener('chapsta:install-ready', onReady);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
     return () => {
+      window.removeEventListener('chapsta:install-ready', onReady);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
 
   async function triggerInstall() {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt || window.__chapstaInstallPrompt;
+    if (promptEvent) {
+      promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
       if (outcome === 'accepted') {
+        window.__chapstaInstallPrompt = null;
         setDeferredPrompt(null);
       }
       return;
@@ -42,10 +60,16 @@ export function usePwaInstall() {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     setInstallTip(
       isIOS
-        ? 'On iPhone/iPad Safari: tap the Share button and choose "Add to Home Screen".'
-        : 'In Chrome/Edge: click the Install icon in the address bar or browser menu → "Install Chapsta".'
+        ? 'On iPhone/iPad Safari: tap Share → "Add to Home Screen".'
+        : 'In your browser menu (⋮), tap "Install app" or "Add to Home screen".'
     );
   }
 
-  return { isInstalled, canPromptNative: Boolean(deferredPrompt), triggerInstall, installTip, setInstallTip };
+  return {
+    isInstalled,
+    canPromptNative: Boolean(deferredPrompt),
+    triggerInstall,
+    installTip,
+    setInstallTip,
+  };
 }

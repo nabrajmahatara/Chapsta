@@ -16,6 +16,14 @@
       rel="stylesheet"
     />
     <title>Chapsta — Ephemeral Social, Chat &amp; Live Calls</title>
+    <script>
+      window.__chapstaInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__chapstaInstallPrompt = e;
+        window.dispatchEvent(new Event('chapsta:install-ready'));
+      });
+    </script>
   </head>
   <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
     <div id="root"></div>
