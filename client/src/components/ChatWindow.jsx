@@ -113,7 +113,10 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       }
     };
     const onMode = ({ conversationId, disappearingMode }) => {
-      if (conversationId === conversation.id) setMode(disappearingMode);
+      if (conversationId === conversation.id) {
+        setMode(disappearingMode);
+        onConversationUpdated?.();
+      }
     };
     const onTheme = ({ conversationId, theme: nextTheme }) => {
       if (conversationId === conversation.id) setTheme(nextTheme);

@@ -138,10 +138,12 @@ export default function HomePage({ onOpenLegal }) {
     };
     socket.on('follow:update', onRefresh);
     socket.on('message:notify', onMessageNotify);
+    socket.on('conversation:mode', onRefresh);
     socket.on('user:verified', onVerified);
     return () => {
       socket.off('follow:update', onRefresh);
       socket.off('message:notify', onMessageNotify);
+      socket.off('conversation:mode', onRefresh);
       socket.off('user:verified', onVerified);
     };
   }, [socket, user.id, activeConv?.id, conversations, connections]);

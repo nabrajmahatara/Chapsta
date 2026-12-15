@@ -54,6 +54,14 @@ describe('Phase 3: Ephemeral Chat, TTL & Emoji Reactions', () => {
     assert.equal(convRes.status, 200);
     const convId = convRes.body.conversation.id;
 
+    // 3b. Set shared disappearingMode on conversation -> applies to both users
+    const modeRes = await request(app)
+      .patch(`/api/messages/conversations/${convId}/mode`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ disappearingMode: 'after_view' });
+    assert.equal(modeRes.status, 200);
+    assert.equal(modeRes.body.disappearingMode, 'after_view');
+
     // 4. Send disappearing (after_view) message & verify ZERO DB storage
     const longText = 'Chapsta ephemeral chat text! '.repeat(20);
     const compacted = compactAndCompressText(longText);

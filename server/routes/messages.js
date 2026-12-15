@@ -200,10 +200,15 @@ router.patch('/conversations/:id/mode', protect, async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.to(`conv:${conv._id.toString()}`).emit('conversation:mode', {
+      const payload = {
         conversationId: conv._id.toString(),
         disappearingMode,
-      });
+        changedBy: req.user.displayName || req.user.username,
+      };
+      io.to(`conv:${conv._id.toString()}`).emit('conversation:mode', payload);
+      for (const participantId of conv.participants) {
+        io.to(`user:${participantId.toString()}`).emit('conversation:mode', payload);
+      }
     }
 
     res.json({ disappearingMode: conv.disappearingMode });
@@ -248,7 +253,8 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
       }
     }
 
-    const mode = req.body.disappearingMode || conv.disappearingMode;
+    // Always use the shared conversation disappearingMode so both users share the exact same timer
+    const mode = conv.disappearingMode || req.body.disappearingMode || '24h';
     const content = (req.body.content || '').trim();
 
     let mediaUrl = '';
