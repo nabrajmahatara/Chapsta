@@ -4,8 +4,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import bcrypt from 'bcryptjs';
 import { Server } from 'socket.io';
 import { connectDB } from './config/db.js';
+import User from './models/User.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import followRoutes from './routes/follows.js';
@@ -61,10 +63,35 @@ export function createServer() {
   return { app, server, io };
 }
 
+async function ensureConfiguredAdmin() {
+  const { ADMIN_USERNAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  if (!ADMIN_USERNAME || !ADMIN_EMAIL || !ADMIN_PASSWORD) return;
+
+  const username = ADMIN_USERNAME.trim().toLowerCase();
+  const email = ADMIN_EMAIL.trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
+
+  await User.deleteMany({ role: 'admin', username: { $ne: username } });
+  await User.findOneAndUpdate(
+    { username },
+    {
+      username,
+      email,
+      passwordHash,
+      displayName: ADMIN_USERNAME.trim(),
+      role: 'admin',
+      isVerified: true,
+    },
+    { upsert: true, new: true }
+  );
+  console.log(`Configured admin ready: @${username}`);
+}
+
 if (process.env.NODE_ENV !== 'test') {
   const PORT = process.env.PORT || 5000;
   connectDB()
-    .then(() => {
+    .then(async () => {
+      await ensureConfiguredAdmin();
       const { server } = createServer();
       server.listen(PORT, () => {
         console.log(`Chapsta server running on http://localhost:${PORT}`);
