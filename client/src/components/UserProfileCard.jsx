@@ -86,14 +86,14 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col"
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[90dvh] overflow-y-auto"
       >
-        <div className="relative h-32 shrink-0 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
+        <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
           {targetUser.coverUrl ? (
             <img
               src={resolveMediaUrl(targetUser.coverUrl)}
               alt="Cover"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-center"
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
@@ -113,14 +113,14 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
           </button>
         </div>
 
-        <div className="px-5 pb-5 overflow-y-auto">
-          <div className="relative -mt-9 mb-3 inline-block">
-            <div className="h-18 w-18 rounded-full border-4 border-[var(--bg-popup)] bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950">
+        <div className="px-5 pb-5">
+          <div className="relative z-10 -mt-10 mb-3 inline-block">
+            <div className="h-20 w-20 rounded-full border-4 border-[var(--bg-popup)] bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950 shadow-lg">
               {targetUser.avatarUrl ? (
                 <img
                   src={resolveMediaUrl(targetUser.avatarUrl)}
                   alt=""
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover object-center"
                 />
               ) : (
                 (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()
