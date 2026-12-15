@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   Archive,
   BellOff,
+  CheckCircle2,
+  Compass,
   Flame,
   LogOut,
   MessageSquare,
@@ -16,7 +18,7 @@ import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
-import { APP_THEMES, VerifiedBadge, getFontClass } from '../utils/themes';
+import { VerifiedBadge, getFontClass } from '../utils/themes';
 import StoryBar from '../components/StoryBar';
 import ExplorePanel from '../components/ExplorePanel';
 import ChatWindow from '../components/ChatWindow';
@@ -31,25 +33,26 @@ export default function HomePage() {
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
 
-  const [tab, setTab] = useState('chats'); // chats | archived | explore
+  const [nav, setNav] = useState('chats'); // chats | explore | archived
   const [connections, setConnections] = useState([]);
   const [conversations, setConversations] = useState([]);
+  const [pendingCount, setPendingCount] = useState(0);
   const [activeConv, setActiveConv] = useState(null);
   const [activePeer, setActivePeer] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
 
-  const appTheme = APP_THEMES[user.appTheme] || APP_THEMES.midnight;
-
   async function loadSidebar() {
     try {
-      const [connData, convData] = await Promise.all([
+      const [connData, convData, reqData] = await Promise.all([
         apiFetch('/follows/connections'),
         apiFetch('/messages/conversations'),
+        apiFetch('/follows/requests'),
       ]);
       setConnections(connData.connections || []);
       setConversations(convData.conversations || []);
+      setPendingCount((reqData.requests || []).length);
     } catch {
       // ignore
     }
@@ -86,7 +89,7 @@ export default function HomePage() {
       });
       setActiveConv(data.conversation);
       setActivePeer(peer);
-      setTab('chats');
+      setNav('chats');
       loadSidebar();
     } catch (err) {
       alert(err.message);
@@ -107,208 +110,244 @@ export default function HomePage() {
   const archivedConvs = conversations.filter((c) => c.isArchived);
 
   return (
-    <div className={`h-screen flex flex-col ${appTheme.bg}`}>
-      <header className="h-14 shrink-0 border-b border-zinc-800/80 px-4 flex items-center justify-between bg-black/20 backdrop-blur">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-fuchsia-500 via-amber-400 to-cyan-400 flex items-center justify-center">
-            <Flame className="h-4 w-4 text-zinc-950" />
+    <div
+      data-theme={user.appTheme || 'midnight'}
+      className="h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)] wash-glow"
+    >
+      {/* Zone 1: Global Navigation Rail (Jakob's + Fitts's Law, 44px targets aligned on line) */}
+      <nav className="w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col items-center justify-between py-3">
+        <div className="flex flex-col items-center gap-2 w-full">
+          <div className="h-11 w-11 rounded-xl bg-[var(--butter)] flex items-center justify-center mb-2 shadow">
+            <Flame className="h-5 w-5 text-[var(--butter-text)]" />
           </div>
-          <span className="text-lg font-bold bg-gradient-to-r from-fuchsia-400 via-amber-300 to-cyan-400 bg-clip-text text-transparent">
-            Chapsta
-          </span>
+
+          <button
+            onClick={() => setNav('chats')}
+            title="Messages & Connections"
+            className={`relative h-11 w-11 rounded-xl flex items-center justify-center transition ${
+              nav === 'chats'
+                ? 'bg-[var(--bg-elevated)] text-[var(--butter)] border border-[var(--line-card)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <MessageSquare className="h-5 w-5" />
+          </button>
+
+          <button
+            onClick={() => setNav('explore')}
+            title="Discover & Follow Requests"
+            className={`relative h-11 w-11 rounded-xl flex items-center justify-center transition ${
+              nav === 'explore'
+                ? 'bg-[var(--bg-elevated)] text-[var(--butter)] border border-[var(--line-card)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Compass className="h-5 w-5" />
+            {pendingCount > 0 && (
+              <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[var(--butter)] text-[var(--butter-text)] text-[10px] font-bold flex items-center justify-center">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setNav('archived')}
+            title="Archived Chats"
+            className={`h-11 w-11 rounded-xl flex items-center justify-center transition ${
+              nav === 'archived'
+                ? 'bg-[var(--bg-elevated)] text-[var(--butter)] border border-[var(--line-card)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Archive className="h-5 w-5" />
+          </button>
+
+          <button
+            onClick={() => setShowCreateGroup(true)}
+            title="New Group Chat"
+            className="h-11 w-11 rounded-xl flex items-center justify-center text-[var(--wash-blue)] hover:bg-[var(--bg-card)] transition"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col items-center gap-2 pt-3 border-t border-[var(--line-subtle)] w-full">
           {user.role === 'admin' && (
             <button
               onClick={() => setShowAdmin(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 px-2.5 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25 transition"
+              title="Admin Panel (Verify & Bomb)"
+              className="h-11 w-11 rounded-xl flex items-center justify-center text-sky-400 bg-sky-500/10 border border-sky-500/25 hover:bg-sky-500/20 transition"
             >
-              <Shield className="h-3.5 w-3.5" /> Admin
+              <Shield className="h-5 w-5" />
             </button>
           )}
 
           <button
             onClick={() => setShowProfile(true)}
-            className="flex items-center gap-2 rounded-xl bg-zinc-900/70 border border-zinc-800 px-2.5 py-1.5 hover:bg-zinc-800 transition"
+            title="Profile, Cover & Themes"
+            className="h-11 w-11 rounded-xl flex items-center justify-center hover:bg-[var(--bg-card)] transition"
           >
-            <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-[10px] font-bold text-zinc-950">
+            <div className="h-8 w-8 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950 border border-[var(--line-card)]">
               {user.avatarUrl ? (
                 <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
               ) : (
                 (user.displayName || user.username)[0].toUpperCase()
               )}
             </div>
-            <span className={`text-xs font-semibold hidden sm:inline ${getFontClass(user.usernameFont)}`}>
-              {user.displayName}
-            </span>
-            <VerifiedBadge isVerified={user.isVerified} />
-            <Settings className="h-3.5 w-3.5 text-zinc-400" />
           </button>
 
           <button
             onClick={logout}
-            title="Sign out"
-            className="rounded-xl bg-zinc-900/70 border border-zinc-800 p-2 text-zinc-400 hover:text-white transition"
+            title="Sign Out"
+            className="h-11 w-11 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-red-300 hover:bg-[var(--bg-card)] transition"
           >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
-      </header>
+      </nav>
 
-      <div className="flex-1 flex min-h-0">
-        <aside className="w-80 shrink-0 border-r border-zinc-800/80 flex flex-col bg-black/15">
-          <div className="grid grid-cols-3 gap-1 p-2 border-b border-zinc-800/80">
-            <button
-              onClick={() => setTab('chats')}
-              className={`flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium transition ${
-                tab === 'chats' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" /> Chats
-            </button>
-            <button
-              onClick={() => setTab('archived')}
-              className={`flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium transition ${
-                tab === 'archived' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Archive className="h-3.5 w-3.5" /> ({archivedConvs.length})
-            </button>
-            <button
-              onClick={() => setTab('explore')}
-              className={`flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium transition ${
-                tab === 'explore' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" /> Explore
-            </button>
+      {/* Zone 2: Inbox / Directory Column (aligned on 56px header line) */}
+      <aside className="w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col">
+        <div className="h-14 shrink-0 px-4 border-b border-[var(--line-subtle)] flex items-center justify-between">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-sm font-semibold tracking-tight">
+              {nav === 'chats' && 'Messages'}
+              {nav === 'explore' && 'Discover & Requests'}
+              {nav === 'archived' && 'Archived'}
+            </span>
           </div>
+          <button
+            onClick={() => setShowProfile(true)}
+            className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            title="Edit Profile & Theme"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+        </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            {tab === 'explore' ? (
-              <ExplorePanel onOpenChat={openChat} />
-            ) : tab === 'archived' ? (
-              <div className="p-3 space-y-2">
-                {archivedConvs.length === 0 ? (
-                  <p className="text-center text-xs text-zinc-500 mt-8">No archived chats.</p>
-                ) : (
-                  archivedConvs.map((conv) => {
-                    const peer = conv.isGroup
-                      ? null
-                      : conv.participants.find((p) => p.id !== user.id);
-                    return (
-                      <div
-                        key={conv.id}
-                        onClick={() => openConversation(conv)}
-                        className="flex items-center justify-between rounded-2xl p-2.5 cursor-pointer border border-zinc-800/70 bg-zinc-900/40 hover:bg-zinc-900/80"
-                      >
-                        <span className="text-xs font-semibold truncate">
-                          {conv.isGroup ? conv.groupName : peer?.displayName || peer?.username}
-                        </span>
-                        <Archive className="h-3.5 w-3.5 text-cyan-400" />
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            ) : (
-              <div className="p-3 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                    Active Chats
-                  </span>
-                  <button
-                    onClick={() => setShowCreateGroup(true)}
-                    className="flex items-center gap-1 rounded-lg bg-fuchsia-500/20 text-fuchsia-300 hover:bg-fuchsia-500/30 px-2 py-1 text-[11px] font-medium"
-                  >
-                    <Plus className="h-3 w-3" /> New Group
-                  </button>
-                </div>
-
-                {activeConvs.map((conv) => {
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {nav === 'explore' ? (
+            <ExplorePanel onOpenChat={openChat} />
+          ) : nav === 'archived' ? (
+            <div className="p-3 space-y-2">
+              {archivedConvs.length === 0 ? (
+                <p className="text-center text-xs text-[var(--text-secondary)] mt-10">
+                  No archived chats.
+                </p>
+              ) : (
+                archivedConvs.map((conv) => {
                   const peer = conv.isGroup
                     ? null
                     : conv.participants.find((p) => p.id !== user.id);
-                  const isSelected = activeConv?.id === conv.id;
                   return (
-                    <div
+                    <button
                       key={conv.id}
                       onClick={() => openConversation(conv)}
-                      className={`flex items-center justify-between rounded-2xl p-2.5 cursor-pointer border transition ${
-                        isSelected
-                          ? 'bg-zinc-900 border-fuchsia-500/40'
-                          : 'bg-zinc-900/40 border-zinc-800/60 hover:bg-zinc-900/80'
-                      }`}
+                      className="w-full flex items-center justify-between rounded-xl p-3 border border-[var(--line-card)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] transition text-left"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 flex items-center justify-center text-xs font-bold text-zinc-950 overflow-hidden">
-                          {conv.isGroup ? (
-                            <Users className="h-4 w-4 text-zinc-950" />
-                          ) : peer?.avatarUrl ? (
-                            <img src={peer.avatarUrl} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            (peer?.displayName || peer?.username || '?')[0].toUpperCase()
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1">
-                            <p
-                              className={`text-xs font-semibold truncate ${
-                                !conv.isGroup ? getFontClass(peer?.usernameFont) : ''
-                              }`}
-                            >
-                              {conv.isGroup ? conv.groupName : peer?.displayName || peer?.username}
-                            </p>
-                            {!conv.isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
-                          </div>
-                          <p className="text-[10px] text-zinc-400 truncate">
-                            {conv.isGroup
-                              ? `${conv.participants.length} members`
-                              : `@${peer?.username}`}
-                          </p>
-                        </div>
-                      </div>
-                      {conv.isMuted && <BellOff className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
-                    </div>
+                      <span className="text-xs font-semibold truncate">
+                        {conv.isGroup ? conv.groupName : peer?.displayName || peer?.username}
+                      </span>
+                      <Archive className="h-3.5 w-3.5 text-[var(--wash-blue)]" />
+                    </button>
                   );
-                })}
-
-                <div className="pt-2 border-t border-zinc-800/60">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">
-                    Confirmed Connections ({connections.length})
+                })
+              )}
+            </div>
+          ) : (
+            <div className="p-3 space-y-4">
+              {activeConvs.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Conversations
                   </p>
-                  {connections.length === 0 ? (
-                    <p className="text-xs text-zinc-500">
-                      Use <strong>Explore</strong> to follow people &amp; get confirmed!
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {connections.map((c) => {
-                        const isOnline = onlineMap[c.id] ?? c.isOnline;
-                        return (
-                          <div
-                            key={c.id}
-                            onClick={() => openChat(c)}
-                            className="flex items-center justify-between rounded-xl p-2 cursor-pointer bg-zinc-900/30 hover:bg-zinc-900/70 border border-zinc-800/50"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="relative h-7 w-7 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 flex items-center justify-center text-[10px] font-bold text-zinc-950 overflow-hidden">
-                                {c.avatarUrl ? (
-                                  <img
-                                    src={c.avatarUrl}
-                                    alt=""
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  (c.displayName || c.username)[0].toUpperCase()
-                                )}
-                                <span
-                                  className={`absolute bottom-0 right-0 h-2 w-2 rounded-full border border-zinc-950 ${
-                                    isOnline ? 'bg-emerald-400' : 'bg-zinc-600'
-                                  }`}
-                                />
-                              </div>
+                  {activeConvs.map((conv) => {
+                    const peer = conv.isGroup
+                      ? null
+                      : conv.participants.find((p) => p.id !== user.id);
+                    const isSelected = activeConv?.id === conv.id;
+                    return (
+                      <button
+                        key={conv.id}
+                        onClick={() => openConversation(conv)}
+                        className={`w-full flex items-center justify-between rounded-xl p-2.5 border transition text-left ${
+                          isSelected
+                            ? 'bg-[var(--bg-elevated)] border-[var(--wash-blue)]/60'
+                            : 'bg-[var(--bg-card)] border-[var(--line-card)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
+                            {conv.isGroup ? (
+                              <Users className="h-4 w-4 text-slate-950" />
+                            ) : peer?.avatarUrl ? (
+                              <img src={peer.avatarUrl} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              (peer?.displayName || peer?.username || '?')[0].toUpperCase()
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
+                              <p
+                                className={`text-xs font-semibold truncate ${
+                                  !conv.isGroup ? getFontClass(peer?.usernameFont) : ''
+                                }`}
+                              >
+                                {conv.isGroup ? conv.groupName : peer?.displayName || peer?.username}
+                              </p>
+                              {!conv.isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
+                            </div>
+                            <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                              {conv.isGroup
+                                ? `${conv.participants.length} members`
+                                : `@${peer?.username}`}
+                            </p>
+                          </div>
+                        </div>
+                        {conv.isMuted && (
+                          <BellOff className="h-3.5 w-3.5 text-[var(--butter)] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-[var(--line-subtle)] space-y-1.5">
+                <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Confirmed Connections ({connections.length})
+                </p>
+                {connections.length === 0 ? (
+                  <button
+                    onClick={() => setNav('explore')}
+                    className="w-full rounded-xl border border-dashed border-[var(--line-card)] bg-[var(--bg-card)] p-3 text-left text-xs text-[var(--text-secondary)] hover:border-[var(--wash-blue)] transition"
+                  >
+                    No connections yet. Click here to discover &amp; follow people →
+                  </button>
+                ) : (
+                  connections.map((c) => {
+                    const isOnline = onlineMap[c.id] ?? c.isOnline;
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => openChat(c)}
+                        className="flex items-center justify-between rounded-xl p-2.5 cursor-pointer bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--line-card)] transition"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
+                            {c.avatarUrl ? (
+                              <img src={c.avatarUrl} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              (c.displayName || c.username)[0].toUpperCase()
+                            )}
+                            <span
+                              className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-card)] ${
+                                isOnline ? 'bg-emerald-400' : 'bg-slate-500'
+                              }`}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
                               <span
                                 className={`text-xs font-medium truncate ${getFontClass(
                                   c.usernameFont
@@ -318,58 +357,90 @@ export default function HomePage() {
                               </span>
                               <VerifiedBadge isVerified={c.isVerified} />
                             </div>
-                            <div
-                              className="flex items-center gap-1"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                onClick={() => startCall(c, 'voice')}
-                                className="rounded p-1 text-zinc-400 hover:text-white"
-                              >
-                                <Phone className="h-3 w-3" />
-                              </button>
-                              <button
-                                onClick={() => startCall(c, 'video')}
-                                className="rounded p-1 text-zinc-400 hover:text-fuchsia-300"
-                              >
-                                <Video className="h-3 w-3" />
-                              </button>
-                            </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                        </div>
+                        <div
+                          className="flex items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            onClick={() => startCall(c, 'voice')}
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
+                            title="Voice call"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => startCall(c, 'video')}
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--wash-blue)] hover:bg-[var(--bg-card)]"
+                            title="Video call"
+                          >
+                            <Video className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
-            )}
-          </div>
-        </aside>
+            </div>
+          )}
+        </div>
+      </aside>
 
-        <main className="flex-1 flex flex-col min-w-0">
-          <StoryBar />
-          <div className="flex-1 min-h-0">
-            {activeConv ? (
-              <ChatWindow
-                conversation={activeConv}
-                peer={activePeer}
-                onConversationUpdated={loadSidebar}
-              />
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <div className="h-16 w-16 rounded-3xl bg-zinc-900/70 border border-zinc-800 flex items-center justify-center mb-4">
-                  <Flame className="h-8 w-8 text-fuchsia-400" />
+      {/* Zone 3: Main Story + Chat Canvas */}
+      <main className="flex-1 flex flex-col min-w-0">
+        <StoryBar />
+        <div className="flex-1 min-h-0">
+          {activeConv ? (
+            <ChatWindow
+              conversation={activeConv}
+              peer={activePeer}
+              onConversationUpdated={loadSidebar}
+            />
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center p-6">
+              <div className="w-full max-w-md rounded-2xl border border-[var(--line-card)] bg-[var(--bg-card)] p-6 space-y-4">
+                <div className="flex items-center gap-3 pb-3 border-b border-[var(--line-subtle)]">
+                  <div className="h-10 w-10 rounded-xl bg-[var(--butter)] flex items-center justify-center">
+                    <Flame className="h-5 w-5 text-[var(--butter-text)]" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold">Welcome to Chapsta</h2>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Start in 3 quick steps (Goal-Gradient)
+                    </p>
+                  </div>
                 </div>
-                <h2 className="text-lg font-semibold">Welcome to Chapsta</h2>
-                <p className="text-xs text-zinc-400 max-w-sm mt-1">
-                  Select a confirmed connection or group chat to send disappearing snaps, change
-                  chat themes, or start a voice, video, or screen-share call.
-                </p>
+
+                <div className="space-y-2 text-xs">
+                  <button
+                    onClick={() => setShowProfile(true)}
+                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
+                  >
+                    <span>1. Customize Avatar, GIF Cover &amp; Font</span>
+                    <CheckCircle2 className="h-4 w-4 text-[var(--butter)]" />
+                  </button>
+                  <button
+                    onClick={() => setNav('explore')}
+                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
+                  >
+                    <span>2. Follow &amp; Confirm Friends</span>
+                    <Compass className="h-4 w-4 text-[var(--wash-blue)]" />
+                  </button>
+                  <button
+                    onClick={() => setShowCreateGroup(true)}
+                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
+                  >
+                    <span>3. Open a Disappearing Chat or Call</span>
+                    <MessageSquare className="h-4 w-4 text-[var(--text-secondary)]" />
+                  </button>
+                </div>
               </div>
-            )}
-          </div>
-        </main>
-      </div>
+            </div>
+          )}
+        </div>
+      </main>
 
       <CallModal />
       <EffectOverlay />

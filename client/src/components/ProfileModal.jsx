@@ -42,9 +42,9 @@ export default function ProfileModal({ onClose }) {
   const avatarPreview = avatarFile ? URL.createObjectURL(avatarFile) : user.avatarUrl;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-3xl border border-zinc-800 bg-zinc-900 text-zinc-100 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--line-card)]">
           <h3 className="text-sm font-semibold">Edit Profile, Cover &amp; Themes</h3>
           <button onClick={onClose} className="rounded-full p-1 text-zinc-400 hover:text-white">
             <X className="h-4 w-4" />
@@ -179,7 +179,7 @@ export default function ProfileModal({ onClose }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl bg-gradient-to-r from-fuchsia-500 via-amber-400 to-cyan-400 py-2.5 text-xs font-bold text-zinc-950 hover:opacity-95 disabled:opacity-50"
+            className="w-full h-11 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] text-xs font-bold hover:brightness-105 disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Profile & Theme'}
           </button>

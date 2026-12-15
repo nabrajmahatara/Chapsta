@@ -1,21 +1,21 @@
 import { BadgeCheck } from 'lucide-react';
 
 export const APP_THEMES = {
-  midnight: { label: 'Midnight Dark', bg: 'bg-zinc-950 text-zinc-100', panel: 'bg-zinc-900/50' },
-  neon: { label: 'Neon Cyber', bg: 'bg-slate-950 text-cyan-50', panel: 'bg-indigo-950/50' },
-  aurora: { label: 'Aurora Emerald', bg: 'bg-emerald-950 text-emerald-50', panel: 'bg-teal-950/60' },
-  rose: { label: 'Velvet Rose', bg: 'bg-rose-950 text-rose-50', panel: 'bg-pink-950/50' },
-  ocean: { label: 'Deep Ocean', bg: 'bg-sky-950 text-sky-50', panel: 'bg-blue-950/60' },
-  light: { label: 'Clean Light', bg: 'bg-zinc-100 text-zinc-900', panel: 'bg-white/90' },
+  midnight: { label: 'Line & Wash Blue (Default)' },
+  neon: { label: 'Neon Cyber Blue' },
+  aurora: { label: 'Aurora Teal Wash' },
+  rose: { label: 'Velvet Rose' },
+  ocean: { label: 'Deep Ocean' },
+  light: { label: 'Butter & Sky Light' },
 };
 
 export const CHAT_THEMES = {
-  default: { label: 'Default', bg: 'bg-zinc-950', bubbleMine: 'from-fuchsia-600 to-cyan-600' },
-  love: { label: '💖 Love', bg: 'bg-gradient-to-b from-rose-950/60 to-zinc-950', bubbleMine: 'from-rose-500 to-pink-500' },
-  cyber: { label: '⚡ Cyber', bg: 'bg-gradient-to-b from-indigo-950/70 to-slate-950', bubbleMine: 'from-cyan-500 to-violet-600' },
-  sunset: { label: '🌅 Sunset', bg: 'bg-gradient-to-b from-amber-950/50 to-zinc-950', bubbleMine: 'from-amber-500 to-rose-500' },
-  matrix: { label: '🟩 Matrix', bg: 'bg-gradient-to-b from-emerald-950/60 to-black', bubbleMine: 'from-emerald-600 to-teal-500' },
-  pastel: { label: '🎨 Pastel', bg: 'bg-gradient-to-b from-purple-950/50 to-zinc-950', bubbleMine: 'from-purple-500 to-pink-400' },
+  default: { label: 'Line & Wash Blue', bg: 'bg-[var(--bg-canvas)]' },
+  love: { label: '💖 Rose Wash', bg: 'bg-gradient-to-b from-rose-950/50 to-[var(--bg-canvas)]' },
+  cyber: { label: '⚡ Cyber Wash', bg: 'bg-gradient-to-b from-indigo-950/60 to-[var(--bg-canvas)]' },
+  sunset: { label: '🌅 Butter Sunset', bg: 'bg-gradient-to-b from-amber-950/40 to-[var(--bg-canvas)]' },
+  matrix: { label: '🟩 Emerald Wash', bg: 'bg-gradient-to-b from-emerald-950/50 to-[var(--bg-canvas)]' },
+  pastel: { label: '🎨 Sky Mist', bg: 'bg-gradient-to-b from-sky-950/50 to-[var(--bg-canvas)]' },
 };
 
 export const USERNAME_FONTS = {

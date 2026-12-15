@@ -9,6 +9,7 @@ import {
   Palette,
   Phone,
   Send,
+  SlidersHorizontal,
   Smile,
   Users,
   Video,
@@ -43,6 +44,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
   const [activeEmojiMsg, setActiveEmojiMsg] = useState(null);
   const [revealedIds, setRevealedIds] = useState({});
   const [profileCardUser, setProfileCardUser] = useState(null);
+  const [showOptions, setShowOptions] = useState(false);
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
 
@@ -57,6 +59,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
     setTheme(conversation.theme || 'default');
     setIsMuted(Boolean(conversation.isMuted));
     setIsArchived(Boolean(conversation.isArchived));
+    setShowOptions(false);
     apiFetch(`/messages/${conversation.id}`)
       .then((data) => {
         setMessages(data.messages || []);
@@ -247,15 +250,16 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
   }
 
   return (
-    <div className={`flex flex-col h-full ${themeStyle.bg}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-800/80 bg-zinc-900/50 backdrop-blur">
+    <div className={`relative flex flex-col h-full ${themeStyle.bg}`}>
+      {/* Line-aligned 56px Header (Hick's Law: 3 clean primary controls + Options popover) */}
+      <div className="h-14 shrink-0 flex items-center justify-between px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
         <div
           onClick={() => !isGroup && peer && setProfileCardUser(peer)}
           className={`flex items-center gap-3 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
         >
-          <div className="relative h-10 w-10 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 flex items-center justify-center font-bold text-zinc-950 overflow-hidden">
+          <div className="relative h-9 w-9 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
             {isGroup ? (
-              <Users className="h-5 w-5 text-zinc-950" />
+              <Users className="h-4 w-4 text-slate-950" />
             ) : peer?.avatarUrl ? (
               <img src={peer.avatarUrl} alt="" className="h-full w-full object-cover" />
             ) : (
@@ -263,8 +267,8 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
             )}
             {!isGroup && (
               <span
-                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-zinc-950 ${
-                  isPeerOnline ? 'bg-emerald-400' : 'bg-zinc-600'
+                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-rail)] ${
+                  isPeerOnline ? 'bg-emerald-400' : 'bg-slate-500'
                 }`}
               />
             )}
@@ -276,111 +280,130 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
               </p>
               {!isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
             </div>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               {peerTyping
                 ? 'typing...'
                 : isGroup
-                ? `${conversation.participants?.length || 0} members`
-                : isPeerOnline
-                ? 'Online'
-                : `@${peer?.username}`}
+                ? `${conversation.participants?.length || 0} members · ${
+                    MODES.find((m) => m.id === mode)?.label
+                  }`
+                : `${isPeerOnline ? 'Online' : `@${peer?.username}`} · ${
+                    MODES.find((m) => m.id === mode)?.label
+                  }`}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center gap-1 rounded-xl bg-zinc-900 border border-zinc-800 px-2 py-1">
-            <Palette className="h-3.5 w-3.5 text-fuchsia-400" />
-            <select
-              value={theme}
-              onChange={(e) => handleThemeChange(e.target.value)}
-              className="bg-transparent text-xs text-zinc-200 focus:outline-none"
-              title="Chat theme"
-            >
-              {Object.entries(CHAT_THEMES).map(([k, v]) => (
-                <option key={k} value={k} className="bg-zinc-900">
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1 rounded-xl bg-zinc-900 border border-zinc-800 px-2 py-1">
-            <Clock className="h-3.5 w-3.5 text-amber-400" />
-            <select
-              value={mode}
-              onChange={(e) => handleModeChange(e.target.value)}
-              className="bg-transparent text-xs text-zinc-200 focus:outline-none"
-              title="Disappearing timer"
-            >
-              {MODES.map((m) => (
-                <option key={m.id} value={m.id} className="bg-zinc-900">
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            onClick={toggleMute}
-            title={isMuted ? 'Unmute chat' : 'Mute chat'}
-            className={`rounded-xl border p-2 transition ${
-              isMuted
-                ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
-            }`}
-          >
-            <BellOff className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            onClick={toggleArchive}
-            title={isArchived ? 'Unarchive chat' : 'Archive chat'}
-            className={`rounded-xl border p-2 transition ${
-              isArchived
-                ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
-            }`}
-          >
-            <Archive className="h-3.5 w-3.5" />
-          </button>
-
+        <div className="relative flex items-center gap-2">
           {!isGroup && (
             <>
               <button
-                onClick={toggleBlock}
-                title={isBlocked ? 'Unblock user' : 'Block user'}
-                className={`rounded-xl border p-2 transition ${
-                  isBlocked
-                    ? 'bg-red-500/20 border-red-500/40 text-red-300'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
-                }`}
-              >
-                <Ban className="h-3.5 w-3.5" />
-              </button>
-              <button
                 onClick={() => startCall(peer, 'voice')}
                 title="Voice call"
-                className="rounded-xl bg-zinc-900 border border-zinc-800 p-2 text-zinc-200 hover:bg-zinc-800 transition"
+                className="h-10 w-10 rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
               >
-                <Phone className="h-3.5 w-3.5" />
+                <Phone className="h-4 w-4" />
               </button>
               <button
                 onClick={() => startCall(peer, 'video')}
                 title="Video call & Screen share"
-                className="rounded-xl bg-fuchsia-500/20 border border-fuchsia-500/30 p-2 text-fuchsia-300 hover:bg-fuchsia-500/30 transition"
+                className="h-10 px-3.5 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] flex items-center gap-1.5 text-xs font-semibold hover:brightness-105 transition"
               >
-                <Video className="h-3.5 w-3.5" />
+                <Video className="h-4 w-4" /> Call
               </button>
             </>
+          )}
+
+          <button
+            onClick={() => setShowOptions((v) => !v)}
+            title="Chat Theme, Timer, Mute, Archive & Block"
+            className={`h-10 w-10 rounded-xl border flex items-center justify-center transition ${
+              showOptions
+                ? 'bg-[var(--bg-popup)] border-[var(--line-popup)] text-[var(--butter)]'
+                : 'bg-[var(--bg-card)] border-[var(--line-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+
+          {/* Level 4 Popup (Lightest surface in dark mode) */}
+          {showOptions && (
+            <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3.5 shadow-2xl space-y-3">
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1 mb-1">
+                  <Palette className="h-3 w-3 text-[var(--wash-blue)]" /> Chat Theme
+                </label>
+                <select
+                  value={theme}
+                  onChange={(e) => handleThemeChange(e.target.value)}
+                  className="w-full h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                >
+                  {Object.entries(CHAT_THEMES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1 mb-1">
+                  <Clock className="h-3 w-3 text-[var(--butter)]" /> Disappearing Timer
+                </label>
+                <select
+                  value={mode}
+                  onChange={(e) => handleModeChange(e.target.value)}
+                  className="w-full h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                >
+                  {MODES.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--line-card)] space-y-1.5">
+                <button
+                  onClick={toggleMute}
+                  className="w-full h-9 flex items-center justify-between rounded-xl px-3 text-xs bg-[var(--bg-elevated)] hover:brightness-110 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <BellOff className="h-3.5 w-3.5 text-[var(--butter)]" />
+                    {isMuted ? 'Unmute Chat' : 'Mute Chat'}
+                  </span>
+                </button>
+                <button
+                  onClick={toggleArchive}
+                  className="w-full h-9 flex items-center justify-between rounded-xl px-3 text-xs bg-[var(--bg-elevated)] hover:brightness-110 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <Archive className="h-3.5 w-3.5 text-[var(--wash-blue)]" />
+                    {isArchived ? 'Unarchive Chat' : 'Archive Chat'}
+                  </span>
+                </button>
+                {!isGroup && (
+                  <button
+                    onClick={toggleBlock}
+                    className="w-full h-9 flex items-center justify-between rounded-xl px-3 text-xs bg-red-500/15 text-red-300 hover:bg-red-500/25 transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Ban className="h-3.5 w-3.5" />
+                      {isBlocked ? 'Unblock User' : 'Block User'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+      {/* Message List (Discord-style rows on Level 2 card wash) */}
+      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
         {messages.length === 0 && (
-          <div className="text-center text-xs text-zinc-400 mt-12">
-            Messages here disappear automatically ({MODES.find((m) => m.id === mode)?.label}).
+          <div className="text-center text-xs text-[var(--text-secondary)] mt-12">
+            Messages disappear automatically ({MODES.find((m) => m.id === mode)?.label}).
           </div>
         )}
 
@@ -397,12 +420,12 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
           return (
             <div
               key={msg.id}
-              className="group relative flex items-start gap-3 rounded-xl px-2.5 py-2 hover:bg-white/[0.03] transition"
+              className="group relative flex items-start gap-3 rounded-xl px-3 py-2 hover:bg-[var(--bg-card)]/80 transition"
             >
               <button
                 type="button"
                 onClick={() => setProfileCardUser(sender)}
-                className="shrink-0 mt-0.5 h-9 w-9 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-xs font-bold text-zinc-950 hover:ring-2 hover:ring-fuchsia-400/60 transition"
+                className="shrink-0 mt-0.5 h-9 w-9 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950 hover:ring-2 hover:ring-[var(--butter)] transition"
               >
                 {sender.avatarUrl ? (
                   <img src={sender.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -418,29 +441,29 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
                     onClick={() => setProfileCardUser(sender)}
                     className={`text-sm font-semibold hover:underline ${getFontClass(
                       sender.usernameFont
-                    )} ${isMine ? 'text-fuchsia-300' : 'text-zinc-100'}`}
+                    )} ${isMine ? 'text-[var(--butter)]' : 'text-[var(--wash-blue)]'}`}
                   >
                     {sender.displayName || sender.username}
                   </button>
                   <VerifiedBadge isVerified={sender.isVerified} />
-                  <span className="text-[10px] text-zinc-500 ml-1">{timeStr}</span>
+                  <span className="text-[10px] text-[var(--text-secondary)] ml-1">{timeStr}</span>
                 </div>
 
                 {isHiddenAfterView ? (
                   <button
                     onClick={() => handleViewMessage(msg)}
-                    className="mt-1 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-200 hover:bg-amber-500/20 transition"
+                    className="mt-1 flex items-center gap-2 rounded-xl border border-[var(--butter)]/40 bg-[var(--bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--butter)] hover:bg-[var(--bg-elevated)] transition"
                   >
                     <Eye className="h-4 w-4" /> Tap to view disappearing{' '}
                     {msg.type === 'snap' ? 'snap' : 'message'}
                   </button>
                 ) : (
-                  <div className="mt-0.5 text-sm text-zinc-200">
+                  <div className="mt-0.5 text-sm text-[var(--text-primary)]">
                     {msg.mediaUrl && (
                       <img
                         src={msg.mediaUrl}
                         alt="Snap"
-                        className="rounded-xl max-h-64 object-cover my-1.5 border border-zinc-800"
+                        className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)]"
                       />
                     )}
                     {msg.content && (
@@ -459,7 +482,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
                         <button
                           key={emoji}
                           onClick={() => toggleReaction(msg.id, emoji)}
-                          className="rounded-full bg-zinc-900/90 border border-zinc-800 px-2 py-0.5 text-[11px] hover:border-zinc-700"
+                          className="rounded-full bg-[var(--bg-card)] border border-[var(--line-card)] px-2 py-0.5 text-[11px] hover:border-[var(--wash-blue)]"
                         >
                           {emoji} {count > 1 ? count : ''}
                         </button>
@@ -471,14 +494,14 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
 
               <button
                 onClick={() => setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id)}
-                className="opacity-0 group-hover:opacity-100 rounded-lg bg-zinc-800/90 p-1.5 text-zinc-300 hover:text-white transition shrink-0"
+                className="opacity-0 group-hover:opacity-100 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0"
                 title="React"
               >
                 <Smile className="h-3.5 w-3.5" />
               </button>
 
               {activeEmojiMsg === msg.id && (
-                <div className="absolute z-20 right-3 -top-6 flex items-center gap-1 rounded-full bg-zinc-800 border border-zinc-700 px-2.5 py-1 shadow-xl">
+                <div className="absolute z-20 right-3 -top-6 flex items-center gap-1 rounded-full bg-[var(--bg-popup)] border border-[var(--line-popup)] px-2.5 py-1 shadow-xl">
                   {QUICK_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
@@ -496,22 +519,14 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
         <div ref={bottomRef} />
       </div>
 
-      {profileCardUser && (
-        <UserProfileCard
-          targetUser={profileCardUser}
-          onClose={() => setProfileCardUser(null)}
-          onUpdated={onConversationUpdated}
-        />
-      )}
-
       {isBlocked ? (
-        <div className="p-4 border-t border-zinc-800 bg-red-950/30 text-center text-xs text-red-300">
-          You blocked this user. Unblock them to resume chatting.
+        <div className="p-4 border-t border-[var(--line-subtle)] bg-red-950/30 text-center text-xs text-red-300">
+          You blocked this user. Unblock them from Chat Options to resume chatting.
         </div>
       ) : (
         <form
           onSubmit={sendText}
-          className="p-3 border-t border-zinc-800/80 bg-zinc-900/50 flex items-center gap-2"
+          className="px-5 py-3 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)] flex items-center gap-2.5"
         >
           <input
             ref={fileRef}
@@ -523,7 +538,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="rounded-xl bg-zinc-900 border border-zinc-800 p-2.5 text-zinc-300 hover:text-white"
+            className="h-11 w-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             title="Send disappearing snap"
           >
             <ImageIcon className="h-4 w-4" />
@@ -535,16 +550,24 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
               setText(e.target.value);
               socket?.emit('typing:start', { conversationId: conversation.id });
             }}
-            placeholder="Send a disappearing message..."
-            className="flex-1 rounded-xl bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-fuchsia-500"
+            placeholder="Write a disappearing message..."
+            className="flex-1 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-cyan-400 p-2.5 text-zinc-950 font-semibold hover:opacity-95 transition"
+            className="h-11 px-4 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] font-semibold flex items-center justify-center hover:brightness-105 transition"
           >
             <Send className="h-4 w-4" />
           </button>
         </form>
+      )}
+
+      {profileCardUser && (
+        <UserProfileCard
+          targetUser={profileCardUser}
+          onClose={() => setProfileCardUser(null)}
+          onUpdated={onConversationUpdated}
+        />
       )}
     </div>
   );

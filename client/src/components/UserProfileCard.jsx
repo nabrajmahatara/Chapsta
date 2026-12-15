@@ -54,7 +54,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-zinc-900 text-zinc-100 overflow-hidden shadow-2xl"
+        className="w-full max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl"
       >
         {/* Discord-style Cover Banner (GIF / PNG / JPG + Cover Text) */}
         <div className="relative h-32 bg-zinc-950 flex items-center justify-center">

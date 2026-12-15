@@ -58,9 +58,9 @@ export default function AdminModal({ onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl rounded-3xl border border-zinc-800 bg-zinc-900 text-zinc-100 overflow-hidden shadow-2xl max-h-[85vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-2xl rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[85vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--line-card)]">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-sky-400" />
             <h3 className="text-sm font-semibold">Admin Control Panel — Verify &amp; Effects</h3>

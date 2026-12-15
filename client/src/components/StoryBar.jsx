@@ -73,7 +73,7 @@ export default function StoryBar() {
   }
 
   return (
-    <div className="border-b border-zinc-800/80 px-4 py-3 flex items-center gap-3 overflow-x-auto bg-zinc-950/60">
+    <div className="h-22 shrink-0 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)] px-5 flex items-center gap-4 overflow-x-auto">
       <input
         ref={fileRef}
         type="file"
@@ -86,13 +86,19 @@ export default function StoryBar() {
         disabled={uploading}
         className="shrink-0 flex flex-col items-center gap-1 group"
       >
-        <div className="h-14 w-14 rounded-full border-2 border-dashed border-fuchsia-400/70 bg-zinc-900 flex items-center justify-center group-hover:border-fuchsia-300 transition">
-          <Plus className="h-5 w-5 text-fuchsia-400" />
+        <div className="h-12 w-12 rounded-full border border-dashed border-[var(--butter)] bg-[var(--bg-card)] flex items-center justify-center group-hover:bg-[var(--bg-elevated)] transition">
+          <Plus className="h-5 w-5 text-[var(--butter)]" />
         </div>
-        <span className="text-[11px] text-zinc-400">
+        <span className="text-[11px] text-[var(--text-secondary)]">
           {uploading ? 'Posting...' : 'Add Snap'}
         </span>
       </button>
+
+      {stories.length === 0 && (
+        <span className="text-xs text-[var(--text-secondary)] border-l border-[var(--line-subtle)] pl-4">
+          24h disappearing stories from your confirmed connections appear here.
+        </span>
+      )}
 
       {stories.map((s) => (
         <button
@@ -100,8 +106,8 @@ export default function StoryBar() {
           onClick={() => openStory(s)}
           className="shrink-0 flex flex-col items-center gap-1"
         >
-          <div className="p-[2px] rounded-full bg-gradient-to-tr from-fuchsia-500 via-amber-400 to-cyan-400">
-            <div className="h-13 w-13 rounded-full bg-zinc-900 border-2 border-zinc-950 flex items-center justify-center text-sm font-bold text-zinc-100 overflow-hidden">
+          <div className="p-[2px] rounded-full bg-gradient-to-tr from-[var(--wash-blue)] to-[var(--butter)]">
+            <div className="h-11 w-11 rounded-full bg-[var(--bg-card)] border-2 border-[var(--bg-rail)] flex items-center justify-center text-xs font-bold overflow-hidden">
               {s.mediaType === 'image' ? (
                 <img src={s.mediaUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -109,25 +115,25 @@ export default function StoryBar() {
               )}
             </div>
           </div>
-          <span className="text-[11px] text-zinc-300 max-w-14 truncate">
+          <span className="text-[11px] text-[var(--text-primary)] max-w-14 truncate">
             {s.author?.username}
           </span>
         </button>
       ))}
 
       {activeStory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
-          <div className="relative w-full max-w-md rounded-3xl overflow-hidden border border-zinc-800 bg-zinc-900">
-            <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between">
-              <div className="flex items-center gap-2 rounded-full bg-black/50 backdrop-blur px-3 py-1 text-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-md rounded-2xl overflow-hidden border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line-card)]">
+              <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold">@{activeStory.author?.username}</span>
-                <span className="text-zinc-400 flex items-center gap-1">
-                  <Eye className="h-3 w-3" /> {activeStory.viewers?.length || 0}
+                <span className="text-[var(--text-secondary)] flex items-center gap-1">
+                  <Eye className="h-3.5 w-3.5" /> {activeStory.viewers?.length || 0}
                 </span>
               </div>
               <button
                 onClick={() => setActiveStory(null)}
-                className="rounded-full bg-black/50 p-1.5 text-zinc-200 hover:bg-black/80"
+                className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -138,29 +144,29 @@ export default function StoryBar() {
                 src={activeStory.mediaUrl}
                 controls
                 autoPlay
-                className="w-full max-h-[70vh] object-contain bg-black"
+                className="w-full max-h-[65vh] object-contain bg-black"
               />
             ) : (
               <img
                 src={activeStory.mediaUrl}
                 alt={activeStory.caption}
-                className="w-full max-h-[70vh] object-contain bg-black"
+                className="w-full max-h-[65vh] object-contain bg-black"
               />
             )}
 
-            <div className="p-4 flex items-center justify-between gap-2 bg-zinc-900">
+            <div className="px-4 py-3 flex items-center justify-between gap-2 border-t border-[var(--line-card)]">
               <div className="flex items-center gap-1.5">
                 {STORY_EMOJIS.map((emoji) => (
                   <button
                     key={emoji}
                     onClick={() => reactStory(emoji)}
-                    className="rounded-full bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 text-sm transition"
+                    className="rounded-lg bg-[var(--bg-elevated)] hover:brightness-110 px-2.5 py-1.5 text-sm transition"
                   >
                     {emoji}
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-zinc-400">
+              <span className="text-xs text-[var(--text-secondary)]">
                 {activeStory.reactions?.length || 0} reactions
               </span>
             </div>
