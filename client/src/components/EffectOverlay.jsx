@@ -1,31 +1,32 @@
 import { useEffect, useState } from 'react';
+import { Bomb, Heart, Sparkles, X, Zap } from 'lucide-react';
 import { useSocket } from '../context/SocketContext';
 
-const EFFECT_STYLES = {
+const EFFECT_META = {
   bomb: {
-    emoji: '💣💥',
-    bg: 'bg-red-600/30',
-    particles: ['💣', '💥', '🔥', '💨', '⚡'],
+    icon: Bomb,
+    accent: 'text-rose-400 border-rose-400/30 bg-rose-500/10',
+    backdrop: 'bg-rose-950/35',
   },
   confetti: {
-    emoji: '🎉🎊',
-    bg: 'bg-fuchsia-500/20',
-    particles: ['🎉', '🎊', '✨', '🥳', '🌟'],
+    icon: Sparkles,
+    accent: 'text-[var(--butter)] border-[var(--butter)]/30 bg-[var(--butter)]/10',
+    backdrop: 'bg-[var(--bg-canvas)]/60',
   },
   hearts: {
-    emoji: '💖💘',
-    bg: 'bg-rose-500/25',
-    particles: ['❤️', '💖', '💘', '💕', '😍'],
+    icon: Heart,
+    accent: 'text-pink-400 border-pink-400/30 bg-pink-500/10',
+    backdrop: 'bg-pink-950/30',
   },
   fireworks: {
-    emoji: '🎆🎇',
-    bg: 'bg-amber-500/20',
-    particles: ['🎆', '🎇', '✨', '🌟', '💫'],
+    icon: Sparkles,
+    accent: 'text-[var(--wash-blue)] border-[var(--wash-blue)]/30 bg-[var(--wash-blue)]/10',
+    backdrop: 'bg-[var(--bg-canvas)]/60',
   },
   glitch: {
-    emoji: '⚡👾',
-    bg: 'bg-cyan-500/25',
-    particles: ['⚡', '👾', '💠', '🌀', '⚠️'],
+    icon: Zap,
+    accent: 'text-cyan-300 border-cyan-400/30 bg-cyan-500/10',
+    backdrop: 'bg-cyan-950/30',
   },
 };
 
@@ -47,22 +48,31 @@ export default function EffectOverlay() {
 
   if (!activeEffect) return null;
 
-  const cfg = EFFECT_STYLES[activeEffect.effect] || EFFECT_STYLES.bomb;
+  const meta = EFFECT_META[activeEffect.effect] || EFFECT_META.bomb;
+  const Icon = meta.icon;
 
   return (
     <div
       onClick={() => setActiveEffect(null)}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center ${cfg.bg} backdrop-blur-sm animate-pulse cursor-pointer select-none`}
+      className={`fixed inset-0 z-[100] flex items-center justify-center ${meta.backdrop} backdrop-blur-xs p-4 cursor-pointer`}
     >
-      <div className="text-7xl mb-4 animate-bounce">{cfg.emoji}</div>
-      <div className="rounded-3xl border border-white/20 bg-zinc-950/90 px-8 py-5 text-center shadow-2xl max-w-md mx-4">
-        <p className="text-xl font-extrabold text-white">{activeEffect.message}</p>
-        <p className="text-xs text-zinc-400 mt-1">Click anywhere to dismiss</p>
-      </div>
-      <div className="mt-6 flex gap-6 text-4xl animate-ping">
-        {cfg.particles.map((p, idx) => (
-          <span key={idx}>{p}</span>
-        ))}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-6 shadow-2xl text-center space-y-3"
+      >
+        <div
+          className={`mx-auto h-12 w-12 rounded-xl border flex items-center justify-center ${meta.accent}`}
+        >
+          <Icon className="h-6 w-6" />
+        </div>
+        <p className="text-base font-semibold text-[var(--text-primary)]">{activeEffect.message}</p>
+        <button
+          type="button"
+          onClick={() => setActiveEffect(null)}
+          className="inline-flex items-center gap-1 rounded-lg border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+        >
+          <X className="h-3.5 w-3.5" /> Dismiss
+        </button>
       </div>
     </div>
   );

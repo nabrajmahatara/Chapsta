@@ -54,23 +54,23 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl"
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl"
       >
-        {/* Discord-style Cover Banner (GIF / PNG / JPG + Cover Text) */}
-        <div className="relative h-32 bg-zinc-950 flex items-center justify-center">
+        {/* Cover Banner */}
+        <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
           {targetUser.coverUrl ? (
             <img src={resolveMediaUrl(targetUser.coverUrl)} alt="Cover" className="h-full w-full object-cover" />
           ) : (
-            <div className="h-full w-full bg-gradient-to-r from-fuchsia-600/40 via-indigo-600/40 to-cyan-500/40" />
+            <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
           )}
           {targetUser.coverText && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30 px-4 text-center">
-              <span className="text-sm font-bold text-white drop-shadow">{targetUser.coverText}</span>
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-4 text-center">
+              <span className="text-sm font-semibold text-white drop-shadow">{targetUser.coverText}</span>
             </div>
           )}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 rounded-full bg-black/60 p-1.5 text-zinc-200 hover:bg-black/80"
+            className="absolute top-2.5 right-2.5 rounded-lg bg-black/60 p-1.5 text-white hover:bg-black/80 transition"
           >
             <X className="h-4 w-4" />
           </button>
@@ -78,8 +78,8 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
 
         <div className="px-5 pb-5">
           {/* Overlapping Avatar */}
-          <div className="relative -mt-10 mb-3 inline-block">
-            <div className="h-20 w-20 rounded-full border-4 border-zinc-900 bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-2xl font-bold text-zinc-950">
+          <div className="relative -mt-9 mb-3 inline-block">
+            <div className="h-18 w-18 rounded-full border-4 border-[var(--bg-popup)] bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950">
               {targetUser.avatarUrl ? (
                 <img src={resolveMediaUrl(targetUser.avatarUrl)} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -104,15 +104,15 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
               </span>
             )}
           </div>
-          <p className={`text-xs text-zinc-400 ${getFontClass(targetUser.usernameFont)}`}>
+          <p className={`text-xs text-[var(--text-secondary)] ${getFontClass(targetUser.usernameFont)}`}>
             @{targetUser.username}
           </p>
 
-          <div className="mt-3 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
-              About Me
+          <div className="mt-3 rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+              About
             </p>
-            <p className="text-xs text-zinc-300">{targetUser.bio || 'No bio yet.'}</p>
+            <p className="text-xs text-[var(--text-primary)]">{targetUser.bio || 'No bio yet.'}</p>
           </div>
 
           {!isSelf && (
@@ -122,7 +122,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
                   onClose();
                   startCall(targetUser, 'voice');
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 py-2 text-xs font-medium"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-[var(--line-card)] bg-[var(--bg-elevated)] hover:brightness-110 py-2 text-xs font-medium"
               >
                 <Phone className="h-3.5 w-3.5" /> Voice
               </button>
@@ -131,13 +131,13 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
                   onClose();
                   startCall(targetUser, 'video');
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-fuchsia-500/20 text-fuchsia-300 hover:bg-fuchsia-500/30 py-2 text-xs font-medium"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] hover:brightness-105 py-2 text-xs font-semibold"
               >
                 <Video className="h-3.5 w-3.5" /> Video
               </button>
               <button
                 onClick={toggleBlock}
-                className="flex items-center justify-center gap-1 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 px-3 py-2 text-xs font-medium"
+                className="flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/25 text-rose-300 hover:bg-rose-500/25 px-3 py-2 text-xs font-medium"
               >
                 <Ban className="h-3.5 w-3.5" /> {isBlocked ? 'Unblock' : 'Block'}
               </button>
@@ -145,17 +145,17 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
           )}
 
           {user.role === 'admin' && !isSelf && (
-            <div className="mt-2.5 pt-2.5 border-t border-zinc-800 flex gap-2">
+            <div className="mt-2.5 pt-2.5 border-t border-[var(--line-card)] flex gap-2">
               <button
                 onClick={adminVerify}
-                className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 py-2 text-xs font-medium"
+                className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/25 text-sky-300 hover:bg-sky-500/25 py-2 text-xs font-medium"
               >
                 <BadgeCheck className="h-3.5 w-3.5" />
-                {targetUser.isVerified ? 'Remove Tick' : 'Give Blue Tick'}
+                {targetUser.isVerified ? 'Remove Tick' : 'Verify'}
               </button>
               <button
                 onClick={adminBomb}
-                className="flex items-center justify-center gap-1 rounded-xl bg-red-500/20 text-red-300 hover:bg-red-500/30 px-3 py-2 text-xs font-medium"
+                className="flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/25 text-rose-300 hover:bg-rose-500/25 px-3 py-2 text-xs font-medium"
               >
                 <Bomb className="h-3.5 w-3.5" /> Bomb
               </button>

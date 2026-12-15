@@ -15,11 +15,11 @@ export const APP_THEMES = {
 
 export const CHAT_THEMES = {
   default: { label: 'Line & Wash Blue', bg: 'bg-[var(--bg-canvas)]' },
-  love: { label: '💖 Rose Wash', bg: 'bg-gradient-to-b from-rose-950/50 to-[var(--bg-canvas)]' },
-  cyber: { label: '⚡ Cyber Wash', bg: 'bg-gradient-to-b from-indigo-950/60 to-[var(--bg-canvas)]' },
-  sunset: { label: '🌅 Butter Sunset', bg: 'bg-gradient-to-b from-amber-950/40 to-[var(--bg-canvas)]' },
-  matrix: { label: '🟩 Emerald Wash', bg: 'bg-gradient-to-b from-emerald-950/50 to-[var(--bg-canvas)]' },
-  pastel: { label: '🎨 Sky Mist', bg: 'bg-gradient-to-b from-sky-950/50 to-[var(--bg-canvas)]' },
+  love: { label: 'Rose Wash', bg: 'bg-gradient-to-b from-rose-950/35 to-[var(--bg-canvas)]' },
+  cyber: { label: 'Indigo Wash', bg: 'bg-gradient-to-b from-indigo-950/45 to-[var(--bg-canvas)]' },
+  sunset: { label: 'Butter Sunset', bg: 'bg-gradient-to-b from-amber-950/30 to-[var(--bg-canvas)]' },
+  matrix: { label: 'Emerald Wash', bg: 'bg-gradient-to-b from-emerald-950/35 to-[var(--bg-canvas)]' },
+  pastel: { label: 'Sky Mist', bg: 'bg-gradient-to-b from-sky-950/40 to-[var(--bg-canvas)]' },
 };
 
 export const USERNAME_FONTS = {
