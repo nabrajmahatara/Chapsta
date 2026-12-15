@@ -22,12 +22,23 @@ const __dirname = path.dirname(__filename);
 export function createApp() {
   const app = express();
   const rawOrigins = process.env.CLIENT_URL || 'http://localhost:5173';
-  const allowedOrigins = rawOrigins.split(',').map((o) => o.trim()).filter(Boolean);
+  const allowedOrigins = rawOrigins
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+  const isOriginAllowed = (origin) => {
+    if (!origin) return true;
+    const clean = origin.replace(/\/$/, '');
+    if (allowedOrigins.includes('*') || allowedOrigins.includes(clean)) return true;
+    if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) return true;
+    return false;
+  };
 
   app.use(
     cors({
       origin: (origin, cb) => {
-        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+        if (isOriginAllowed(origin)) {
           cb(null, true);
         } else {
           cb(new Error('Not allowed by CORS'));
@@ -62,11 +73,22 @@ export function createServer() {
   const server = http.createServer(app);
   const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/$/, ''))
     .filter(Boolean);
   const io = new Server(server, {
     cors: {
-      origin: allowedOrigins,
+      origin: (origin, cb) => {
+        if (
+          !origin ||
+          allowedOrigins.includes('*') ||
+          allowedOrigins.includes(origin.replace(/\/$/, '')) ||
+          /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+        ) {
+          cb(null, true);
+        } else {
+          cb(new Error('Not allowed by CORS'));
+        }
+      },
       methods: ['GET', 'POST', 'PATCH', 'DELETE'],
       credentials: true,
     },
