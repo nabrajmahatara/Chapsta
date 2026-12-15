@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { apiFetch } from '../api/client';
 import { useSocket } from './SocketContext';
 
 const CallContext = createContext(null);
@@ -78,8 +79,18 @@ export function CallProvider({ children }) {
     setIceStatus('new');
   }
 
-  function createPeerConnection(targetUserId) {
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+  async function createPeerConnection(targetUserId) {
+    let iceConfig = ICE_SERVERS;
+    try {
+      const data = await apiFetch('/calls/ice-servers');
+      if (data?.iceServers?.length) {
+        iceConfig = { iceServers: data.iceServers };
+      }
+    } catch {
+      // fall back to static ICE_SERVERS
+    }
+
+    const pc = new RTCPeerConnection(iceConfig);
     const remote = new MediaStream();
     remoteStreamRef.current = remote;
     setRemoteStream(remote);
@@ -144,7 +155,7 @@ export function CallProvider({ children }) {
       updateCallState('outgoing');
 
       const stream = await acquireMedia(type);
-      const pc = createPeerConnection(targetUser.id);
+      const pc = await createPeerConnection(targetUser.id);
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
       const offer = await pc.createOffer();
@@ -165,7 +176,7 @@ export function CallProvider({ children }) {
     if (!socket || !pendingOfferRef.current || !peerUser) return;
     try {
       const stream = await acquireMedia(callType);
-      const pc = createPeerConnection(peerUser.id);
+      const pc = await createPeerConnection(peerUser.id);
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
       await pc.setRemoteDescription(new RTCSessionDescription(pendingOfferRef.current));

@@ -54,6 +54,40 @@ export function createApp() {
     res.json({ ok: true, app: 'Chapsta', timestamp: new Date().toISOString() });
   });
 
+  app.get('/api/calls/ice-servers', async (_req, res) => {
+    const fallback = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+    };
+
+    const keyId = process.env.CLOUDFLARE_TURN_KEY_ID;
+    const apiToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+    if (!keyId || !apiToken) {
+      return res.json(fallback);
+    }
+
+    try {
+      const cfRes = await fetch(
+        `https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ ttl: 86400 }),
+        }
+      );
+      if (!cfRes.ok) return res.json(fallback);
+      const data = await cfRes.json();
+      res.json({ iceServers: data.iceServers || fallback.iceServers });
+    } catch {
+      res.json(fallback);
+    }
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/follows', followRoutes);
