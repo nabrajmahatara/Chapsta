@@ -33,7 +33,9 @@ import {
   getFontClass,
 } from '../utils/themes';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
+import { hasPermissionConsent } from '../utils/permissions';
 import UserProfileCard from './UserProfileCard';
+import PermissionModal from './PermissionModal';
 
 const MODES = [
   { id: 'after_view', label: 'Delete After View' },
@@ -61,6 +63,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const [showOptions, setShowOptions] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [pendingPerm, setPendingPerm] = useState(null); // 'media_upload' | 'voice_message'
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
   const longPressTimerRef = useRef(null);
@@ -848,7 +851,13 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             <div className="flex items-center gap-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2 py-1">
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
+                onClick={() => {
+                  if (hasPermissionConsent('media_upload')) {
+                    fileRef.current?.click();
+                  } else {
+                    setPendingPerm('media_upload');
+                  }
+                }}
                 className="h-9 w-9 shrink-0 rounded-full bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
                 title="Send photo or video"
               >
@@ -875,7 +884,13 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
               ) : (
                 <button
                   type="button"
-                  onClick={startRecording}
+                  onClick={() => {
+                    if (hasPermissionConsent('voice_message')) {
+                      startRecording();
+                    } else {
+                      setPendingPerm('voice_message');
+                    }
+                  }}
                   className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-[var(--wash-blue)] hover:bg-[var(--bg-card)] transition"
                   title="Send voice message"
                 >
@@ -893,6 +908,18 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
           onClose={() => setProfileCardUser(null)}
           onUpdated={onConversationUpdated}
           onOpenMedia={onOpenMedia}
+        />
+      )}
+      {pendingPerm && (
+        <PermissionModal
+          permKey={pendingPerm}
+          onCancel={() => setPendingPerm(null)}
+          onAllow={() => {
+            const key = pendingPerm;
+            setPendingPerm(null);
+            if (key === 'media_upload') fileRef.current?.click();
+            if (key === 'voice_message') startRecording();
+          }}
         />
       )}
     </div>

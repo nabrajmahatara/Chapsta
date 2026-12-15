@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
+import { hasPermissionConsent } from '../utils/permissions';
 import { useSocket } from './SocketContext';
+import PermissionModal from '../components/PermissionModal';
 
 const CallContext = createContext(null);
 
@@ -33,6 +35,7 @@ export function CallProvider({ children }) {
   const [peerScreenSharing, setPeerScreenSharing] = useState(false);
   const [callError, setCallError] = useState('');
   const [iceStatus, setIceStatus] = useState('new');
+  const [pendingCallPerm, setPendingCallPerm] = useState(null); // { targetUser, type }
 
   const callStateRef = useRef('idle');
   const pcRef = useRef(null);
@@ -147,6 +150,16 @@ export function CallProvider({ children }) {
   }
 
   async function startCall(targetUser, type = 'video') {
+    if (!socket || callStateRef.current !== 'idle') return;
+    const permKey = type === 'video' ? 'video_call' : 'voice_call';
+    if (!hasPermissionConsent(permKey)) {
+      setPendingCallPerm({ targetUser, type, permKey });
+      return;
+    }
+    await executeStartCall(targetUser, type);
+  }
+
+  async function executeStartCall(targetUser, type = 'video') {
     if (!socket || callStateRef.current !== 'idle') return;
     try {
       setPeerUser(targetUser);
@@ -390,6 +403,17 @@ export function CallProvider({ children }) {
       }}
     >
       {children}
+      {pendingCallPerm && (
+        <PermissionModal
+          permKey={pendingCallPerm.permKey}
+          onCancel={() => setPendingCallPerm(null)}
+          onAllow={() => {
+            const { targetUser, type } = pendingCallPerm;
+            setPendingCallPerm(null);
+            executeStartCall(targetUser, type);
+          }}
+        />
+      )}
     </CallContext.Provider>
   );
 }
