@@ -1,0 +1,112 @@
+# Chapsta — Project Plan & Progress Log
+
+> **Brand Name:** **Chapsta** (`chapsta.app` / `chapsta.chat`) — *Chat + Snap + Insta*  
+> **Repository:** `https://github.com/nabrajmahatara/Chapsta.git`  
+> **Tech Stack:** React (Vite) · Node.js (Express + Socket.IO) · MongoDB (Mongoose + TTL Indexes) · WebRTC  
+> **Core Concept:** An Instagram + Snapchat hybrid social & real-time communication web app featuring follow-request-gated interactions, disappearing (ephemeral) database records, real-time chat with emoji reactions, voice/video calls, and live screen sharing.
+
+---
+
+## 1. Brand Name & Domain Name Ideas (Research)
+
+Since you want a **unique, unheard-of, catchy** name (currently working under the codename `innap`), here are 6 original, coined brand concepts tailored to **ephemeral moments + private social connection**:
+
+| Name | Vibe / Meaning | Domain Ideas | Why It Works |
+| :--- | :--- | :--- | :--- |
+| **Veyra** | *Veil + Era* (private, fleeting moments) | `veyra.app`, `veyra.chat`, `getveyra.com` | Short (5 letters), sleek, easy to pronounce globally, feels premium like Instagram. |
+| **Zephro** | *Zephyr* (a light breeze that passes quickly) | `zephro.app`, `zephro.io`, `zephro.live` | Captures Snapchat's disappearing nature with a punchy, modern tech sound. |
+| **Flimz** | *Film + Glimpse* (quick visual snaps) | `flimz.app`, `flimz.social`, `useflimz.com` | Playful, Gen-Z friendly, very memorable for camera/snap-first apps. |
+| **Klipra** | *Clip + Aura* | `klipra.app`, `klipra.io`, `klipra.chat` | Distinct and unused-sounding; great for video calls, screen shares, and snaps. |
+| **Nuvio** | *New + View* | `nuvio.app`, `nuvio.chat`, `nuvio.social` | Clean, minimal, easy to spell, works well as a verb ("Nuvio me"). |
+| **Glimr** | *Glimmer* (brief flash of light) | `glimr.app`, `glimr.live`, `glimr.chat` | Directly evokes disappearing snaps and quick live calls. |
+
+> **Recommendation:** **Veyra** (`veyra.app` / `veyra.chat`) or **Zephro** (`zephro.app` / `zephro.live`) stand out as the most balanced between Instagram's sleek social feel and Snapchat's disappearing-moment identity. *(Note: Check live domain registrar availability before purchasing.)*
+
+---
+
+## 2. Core Feature Revision & Functional Requirements
+
+1. **Instagram-Style Follow & Confirm Social Graph**
+   - Users can search for other users by username or display name.
+   - Sending a follow creates a `pending` follow request (private-by-default model, or configurable per user).
+   - Target user receives a real-time notification and can **Confirm (Accept)** or **Decline** the request.
+   - **Interaction Gate:** Users can only chat, react, view snaps/stories, or initiate voice/video/screen-share calls with users where an `accepted` follow relationship exists.
+
+2. **Snapchat-Style Ephemeral Database (Disappearing Everything)**
+   - **Disappearing Messages:** Support for *Delete After Viewing* (view-once / vanish on read + socket ack) and *Timed Expiration* (e.g., 10s, 1m, 1h, 24h).
+   - **Disappearing Snaps & Stories:** Photo/video snaps and 24-hour stories that automatically expire.
+   - **MongoDB TTL + Real-Time Purge:**
+     - MongoDB TTL indexes (`expireAfterSeconds: 0` on `expiresAt`) automatically purge expired documents from the database.
+     - Because MongoDB's TTL background monitor runs roughly every 60 seconds, all API queries also filter `expiresAt > now` (or `null`), and Socket.IO emits instant `message:expired` / `snap:expired` events so items vanish immediately in the UI.
+     - Media files associated with expired snaps/messages are cleaned up from storage via a scheduled/triggered cleanup routine.
+
+3. **Real-Time Chat & Emoji Reactions**
+   - 1-on-1 real-time messaging over Socket.IO (text, snaps, typing indicators, online/offline presence, read/viewed receipts).
+   - **Emoji Reactions:** Users can react to any active message or snap with emojis (toggleable per user, e.g., ❤️ 😂 🔥 👍 😮), synced live via Socket.IO.
+
+4. **WebRTC Voice Call, Video Call & Screen Share**
+   - **Signaling:** Socket.IO handles call invitations (`call:offer`), acceptance (`call:answer`), rejection/busy (`call:reject`), ICE candidates (`call:ice-candidate`), and hangup (`call:end`).
+   - **Media:** Native WebRTC `RTCPeerConnection` with `navigator.mediaDevices.getUserMedia` (mic & camera).
+   - **Screen Share:** `navigator.mediaDevices.getDisplayMedia` + `RTCRtpSender.replaceTrack()` allows seamless switching between camera and screen share mid-call without dropping the connection.
+
+---
+
+## 3. System Architecture & Tech Stack
+
+```text
+innap/
+├── client/                  # React (Vite) Frontend
+│   ├── src/
+│   │   ├── api/             # Axios/Fetch REST client + JWT interceptor
+│   │   ├── context/         # AuthContext, SocketContext, CallContext
+│   │   ├── components/      # ChatWindow, CallModal, EmojiPicker, FollowRequests, StoryBar
+│   │   ├── pages/           # Login, Register, Feed/Home, Chat, Explore, Profile
+│   │   └── hooks/           # useWebRTC, useEphemeralTimer
+│   └── package.json
+├── server/                  # Node.js + Express + Socket.IO Backend
+│   ├── config/              # db.js (MongoDB), env.js
+│   ├── models/              # User, Follow, Conversation, Message, Story, CallLog
+│   ├── middleware/          # authMiddleware (JWT), followGateMiddleware, uploadMiddleware
+│   ├── routes/              # auth, users, follows, messages, stories
+│   ├── sockets/             # socketHandler.js (chat, presence, reactions, WebRTC signaling)
+│   ├── utils/               # mediaCleanup.js (unlink expired files)
+│   └── server.js
+└── progress-log.md          # This plan & live progress tracker
+```
+
+### MongoDB Schema Design (Ephemeral-First)
+- **`User`**: `username` (unique), `email` (unique), `passwordHash`, `displayName`, `avatarUrl`, `bio`, `isPrivate` (default `true`), `isOnline`, `lastSeen`.
+- **`Follow`**: `follower` (ObjectId -> User), `following` (ObjectId -> User), `status` (`pending` | `accepted`), `createdAt`. Unique index on `(follower, following)`.
+- **`Conversation`**: `participants` (`[ObjectId]`), `disappearingMode` (`after_view` | `24h` | `10s` | `off`), `lastMessageAt`.
+- **`Message`**: `conversationId`, `sender`, `type` (`text` | `snap` | `system`), `content`, `mediaUrl`, `viewedBy` (`[{ userId, viewedAt }]`), `reactions` (`[{ userId, emoji }]`), `expiresAt` (**TTL Index**: `{ expiresAt: 1 }, { expireAfterSeconds: 0 }`).
+- **`Story`**: `author`, `mediaUrl`, `mediaType` (`image` | `video`), `caption`, `viewers` (`[ObjectId]`), `reactions` (`[{ userId, emoji }]`), `expiresAt` (**TTL Index**: 24h).
+- **`CallLog`**: `caller`, `callee`, `callType` (`voice` | `video`), `status` (`ringing` | `accepted` | `rejected` | `missed` | `ended`), `durationSec`, `expiresAt` (**TTL Index**: e.g. 24h so even call history stays ephemeral).
+
+---
+
+## 4. Step-by-Step Implementation Plan
+
+- [ ] **Phase 0: Environment & Project Scaffolding**
+  - Initialize `server/` (Express, Mongoose, Socket.IO, JWT, bcryptjs, multer, cors, dotenv) and `client/` (Vite + React, Tailwind CSS, react-router-dom, socket.io-client, lucide-react).
+  - Configure MongoDB connection and `.env` templates.
+- [ ] **Phase 1: Authentication & User Profiles**
+  - User registration, login, JWT auth middleware, `/api/auth/me`, profile update & avatar upload, user search.
+- [ ] **Phase 2: Instagram-Style Follow & Confirm System**
+  - Follow request endpoint (`POST /api/follows/:userId`), Accept/Decline (`PATCH /api/follows/:followId`), Followers/Following/Pending lists, and the `canInteract` social gate helper.
+- [ ] **Phase 3: Real-Time Ephemeral Chat & Emoji Reactions**
+  - Conversation creation (gated by accepted follow), Socket.IO room joining, sending text/ephemeral messages, view-once & timed TTL expiration, live emoji reaction toggle (`message:react`), instant UI removal on expiry.
+- [ ] **Phase 4: Snapchat-Style Snaps & 24h Stories**
+  - Upload photo/video snaps and stories, view-once snap modal, 24h story ring bar (only visible to confirmed followers), viewer list & story emoji reactions, automatic file cleanup for expired media.
+- [ ] **Phase 5: WebRTC Voice Call, Video Call & Screen Share**
+  - `CallContext` + `useWebRTC` hook: outgoing/incoming call modal, ringtone/status, audio mute, camera toggle, screen share (`getDisplayMedia` + `replaceTrack`), and hangup cleanup.
+- [ ] **Phase 6: UI/UX Polish & End-to-End Verification**
+  - Responsive modern dark/glassmorphic UI, error/edge-case handling (disconnects, declined calls, expired media), and full end-to-end testing of all flows.
+
+---
+
+## 5. Progress Log
+
+| Date | Phase | Summary of Work | Status |
+| :--- | :--- | :--- | :--- |
+| 2026-12-15 | Planning & Research | Revised requirements, researched ephemeral MongoDB TTL + WebRTC screen share + follow-gate architecture, proposed brand/domain names, and created `progress-log.md`. | ✅ Done |
+| — | Phase 0 | Scaffold `server/` and `client/` with React, Node.js, Express, Socket.IO, and MongoDB. | ⏳ Next |
