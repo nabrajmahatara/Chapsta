@@ -1,3 +1,4 @@
+import dns from 'dns';
 import mongoose from 'mongoose';
 
 let memoryServer = null;
@@ -12,7 +13,14 @@ export async function connectDB() {
 
   if (!useMemory) {
     try {
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
+      if (uri.startsWith('mongodb+srv://')) {
+        try {
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+        } catch {
+          // ignore if DNS override is restricted
+        }
+      }
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
       console.log(`MongoDB connected: ${mongoose.connection.host}`);
       return mongoose.connection;
     } catch (err) {
