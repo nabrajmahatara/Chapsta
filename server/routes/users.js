@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import User from '../models/User.js';
+import Follow from '../models/Follow.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 
@@ -15,7 +16,40 @@ router.get('/search', protect, async (req, res) => {
     }
 
     const users = await User.find(filter).limit(25).sort({ isOnline: -1, username: 1 });
-    res.json({ users: users.map((u) => u.toSafeJSON()) });
+    const userIds = users.map((u) => u._id);
+    const follows = await Follow.find({
+      $or: [
+        { follower: req.user._id, following: { $in: userIds } },
+        { follower: { $in: userIds }, following: req.user._id },
+      ],
+    }).lean();
+
+    const enriched = users.map((u) => {
+      const uid = u._id.toString();
+      const outgoing = follows.find(
+        (f) => f.follower.toString() === req.user._id.toString() && f.following.toString() === uid
+      );
+      const incoming = follows.find(
+        (f) => f.follower.toString() === uid && f.following.toString() === req.user._id.toString()
+      );
+
+      let followStatus = 'none';
+      let followId = null;
+      if (outgoing?.status === 'accepted' || incoming?.status === 'accepted') {
+        followStatus = 'accepted';
+        followId = (outgoing || incoming)._id.toString();
+      } else if (outgoing?.status === 'pending') {
+        followStatus = 'pending';
+        followId = outgoing._id.toString();
+      } else if (incoming?.status === 'pending') {
+        followStatus = 'incoming_pending';
+        followId = incoming._id.toString();
+      }
+
+      return { ...u.toSafeJSON(), followStatus, followId };
+    });
+
+    res.json({ users: enriched });
   } catch {
     res.status(500).json({ error: 'Search failed' });
   }

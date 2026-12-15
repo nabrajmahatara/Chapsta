@@ -8,6 +8,7 @@ import { Server } from 'socket.io';
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
+import followRoutes from './routes/follows.js';
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
+  app.use('/api/follows', followRoutes);
 
   app.use((err, _req, res, _next) => {
     res.status(err.status || 400).json({ error: err.message || 'Request failed' });

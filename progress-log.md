@@ -91,8 +91,8 @@ innap/
   - Configure MongoDB connection and `.env` templates.
 - [x] **Phase 1: Authentication & User Profiles**
   - User registration, login, JWT auth middleware, `/api/auth/me`, profile update & avatar upload, user search.
-- [ ] **Phase 2: Instagram-Style Follow & Confirm System**
-  - Follow request endpoint (`POST /api/follows/:userId`), Accept/Decline (`PATCH /api/follows/:followId`), Followers/Following/Pending lists, and the `canInteract` social gate helper.
+- [x] **Phase 2: Instagram-Style Follow & Confirm System**
+  - Follow request endpoint (`POST /api/follows/:userId`), Accept/Decline (`PATCH /api/follows/:followId/accept`, `DELETE /api/follows/:followId`), Followers/Following/Pending lists, and the `canInteract` social gate helper.
 - [ ] **Phase 3: Real-Time Ephemeral Chat & Emoji Reactions**
   - Conversation creation (gated by accepted follow), Socket.IO room joining, sending text/ephemeral messages, view-once & timed TTL expiration, live emoji reaction toggle (`message:react`), instant UI removal on expiry.
 - [ ] **Phase 4: Snapchat-Style Snaps & 24h Stories**
@@ -111,4 +111,5 @@ innap/
 | 2026-12-15 | Planning & Research | Revised requirements, researched ephemeral MongoDB TTL + WebRTC screen share + follow-gate architecture, proposed brand/domain names, and created `progress-log.md`. | ✅ Done |
 | 2026-12-15 | Phase 0 | Scaffolded `server/` (Express, Socket.IO, Mongoose + memory fallback) and `client/` (Vite, React, Tailwind CSS). | ✅ Done |
 | 2026-12-15 | Phase 1 | Implemented JWT auth, User model, profile update/search, AuthContext, AuthPage, and passing integration tests. | ✅ Done |
-| — | Phase 2 | Instagram-style Follow & Confirm system. | ⏳ Next |
+| 2026-12-15 | Phase 2 | Implemented Follow model, `canInteract` social gate, follow request/accept/decline routes, enriched user search, and passing tests. | ✅ Done |
+| — | Phase 3 | Real-Time Ephemeral Chat & Emoji Reactions. | ⏳ Next |
