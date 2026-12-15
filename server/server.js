@@ -6,6 +6,8 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { Server } from 'socket.io';
 import { connectDB } from './config/db.js';
+import authRoutes from './routes/auth.js';
+import userRoutes from './routes/users.js';
 
 dotenv.config();
 
@@ -22,6 +24,13 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, app: 'Chapsta', timestamp: new Date().toISOString() });
+  });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/users', userRoutes);
+
+  app.use((err, _req, res, _next) => {
+    res.status(err.status || 400).json({ error: err.message || 'Request failed' });
   });
 
   return app;

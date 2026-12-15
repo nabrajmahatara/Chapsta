@@ -89,7 +89,7 @@ innap/
 - [x] **Phase 0: Environment & Project Scaffolding**
   - Initialize `server/` (Express, Mongoose, Socket.IO, JWT, bcryptjs, multer, cors, dotenv) and `client/` (Vite + React, Tailwind CSS, react-router-dom, socket.io-client, lucide-react).
   - Configure MongoDB connection and `.env` templates.
-- [ ] **Phase 1: Authentication & User Profiles**
+- [x] **Phase 1: Authentication & User Profiles**
   - User registration, login, JWT auth middleware, `/api/auth/me`, profile update & avatar upload, user search.
 - [ ] **Phase 2: Instagram-Style Follow & Confirm System**
   - Follow request endpoint (`POST /api/follows/:userId`), Accept/Decline (`PATCH /api/follows/:followId`), Followers/Following/Pending lists, and the `canInteract` social gate helper.
@@ -110,4 +110,5 @@ innap/
 | :--- | :--- | :--- | :--- |
 | 2026-12-15 | Planning & Research | Revised requirements, researched ephemeral MongoDB TTL + WebRTC screen share + follow-gate architecture, proposed brand/domain names, and created `progress-log.md`. | ✅ Done |
 | 2026-12-15 | Phase 0 | Scaffolded `server/` (Express, Socket.IO, Mongoose + memory fallback) and `client/` (Vite, React, Tailwind CSS). | ✅ Done |
-| — | Phase 1 | Authentication & User Profiles. | ⏳ Next |
+| 2026-12-15 | Phase 1 | Implemented JWT auth, User model, profile update/search, AuthContext, AuthPage, and passing integration tests. | ✅ Done |
+| — | Phase 2 | Instagram-style Follow & Confirm system. | ⏳ Next |
