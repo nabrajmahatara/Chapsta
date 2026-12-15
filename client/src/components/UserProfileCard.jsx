@@ -148,37 +148,33 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
             @{targetUser.username}
           </p>
 
-          {/* Follower & Following Counts */}
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          {/* Instagram / TikTok style Follower & Following Stat Row */}
+          <div className="mt-3 flex items-center divide-x divide-[var(--line-card)] rounded-xl border border-[var(--line-card)] bg-[var(--bg-card)]">
             <button
               type="button"
               onClick={() => openList('followers')}
-              className={`rounded-lg border px-3 py-2 text-left transition ${
-                listMode === 'followers'
-                  ? 'border-[var(--wash-blue)] bg-[var(--bg-elevated)]'
-                  : 'border-[var(--line-card)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]'
+              className={`flex-1 py-2.5 text-center transition rounded-l-xl ${
+                listMode === 'followers' ? 'bg-[var(--bg-elevated)]' : 'hover:bg-[var(--bg-elevated)]/60'
               }`}
             >
-              <p className="text-sm font-bold text-[var(--text-primary)]">
+              <p className="text-base font-bold text-[var(--text-primary)] leading-tight">
                 {formatFollowCount(stats.followersCount)}
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+              <p className="text-[11px] text-[var(--text-secondary)] flex items-center justify-center gap-1 mt-0.5">
                 Followers {stats.hideFollowLists && !isSelf && <Lock className="h-2.5 w-2.5" />}
               </p>
             </button>
             <button
               type="button"
               onClick={() => openList('following')}
-              className={`rounded-lg border px-3 py-2 text-left transition ${
-                listMode === 'following'
-                  ? 'border-[var(--wash-blue)] bg-[var(--bg-elevated)]'
-                  : 'border-[var(--line-card)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]'
+              className={`flex-1 py-2.5 text-center transition rounded-r-xl ${
+                listMode === 'following' ? 'bg-[var(--bg-elevated)]' : 'hover:bg-[var(--bg-elevated)]/60'
               }`}
             >
-              <p className="text-sm font-bold text-[var(--text-primary)]">
+              <p className="text-base font-bold text-[var(--text-primary)] leading-tight">
                 {formatFollowCount(stats.followingCount)}
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+              <p className="text-[11px] text-[var(--text-secondary)] flex items-center justify-center gap-1 mt-0.5">
                 Following {stats.hideFollowLists && !isSelf && <Lock className="h-2.5 w-2.5" />}
               </p>
             </button>

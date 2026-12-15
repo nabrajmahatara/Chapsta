@@ -40,12 +40,16 @@ export function getFontClass(fontKey) {
 }
 
 /**
- * Shows exact digits up to 1000 (e.g. 999, 1000), and "k" suffix above 1000 (e.g. 1.5k, 12k).
+ * Instagram / TikTok style count formatting:
+ * - Up to 9,999: exact digits (e.g. 999, 1,000, 4,520)
+ * - 10,000+: K suffix (e.g. 10K, 12.5K)
+ * - 1,000,000+: M suffix (e.g. 1M, 2.4M)
  */
 export function formatFollowCount(count = 0) {
-  const n = Math.max(0, Number(count) || 0);
-  if (n <= 1000) return String(n);
-  return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n < 10000) return n.toLocaleString();
+  if (n < 1000000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
 }
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '👍', '😮'];
