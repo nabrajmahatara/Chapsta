@@ -435,8 +435,18 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (avatarLongPressedRef.current) return;
-                                  if (userStory) setExternalStory(userStory);
-                                  else setProfileCardUser(c);
+                                  if (userStory) {
+                                    setExternalStory(userStory);
+                                  } else if (c.avatarUrl && onOpenMedia) {
+                                    onOpenMedia({
+                                      url: resolveMediaUrl(c.avatarUrl),
+                                      type: 'image',
+                                      id: `avatar-${c.id}`,
+                                      title: `${c.displayName || c.username} — Profile Picture`,
+                                    });
+                                  } else {
+                                    setProfileCardUser(c);
+                                  }
                                 }}
                                 onPointerDown={(e) => {
                                   e.stopPropagation();
@@ -444,7 +454,16 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                   clearTimeout(avatarPressRef.current);
                                   avatarPressRef.current = setTimeout(() => {
                                     avatarLongPressedRef.current = true;
-                                    setProfileCardUser(c);
+                                    if (c.avatarUrl && onOpenMedia) {
+                                      onOpenMedia({
+                                        url: resolveMediaUrl(c.avatarUrl),
+                                        type: 'image',
+                                        id: `avatar-${c.id}`,
+                                        title: `${c.displayName || c.username} — Profile Picture`,
+                                      });
+                                    } else {
+                                      setProfileCardUser(c);
+                                    }
                                   }, 480);
                                 }}
                                 onPointerUp={() => clearTimeout(avatarPressRef.current)}
@@ -452,12 +471,21 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                 onContextMenu={(e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  setProfileCardUser(c);
+                                  if (c.avatarUrl && onOpenMedia) {
+                                    onOpenMedia({
+                                      url: resolveMediaUrl(c.avatarUrl),
+                                      type: 'image',
+                                      id: `avatar-${c.id}`,
+                                      title: `${c.displayName || c.username} — Profile Picture`,
+                                    });
+                                  } else {
+                                    setProfileCardUser(c);
+                                  }
                                 }}
                                 title={
                                   userStory
-                                    ? 'Click for story · Long press for profile'
-                                    : 'Click for profile'
+                                    ? 'Click for story · Long press for profile picture'
+                                    : 'Click for profile picture'
                                 }
                                 className={`relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden ${
                                   userStory ? 'ring-2 ring-[var(--butter)]' : ''
@@ -543,6 +571,7 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
             externalStory={externalStory}
             onClearExternalStory={() => setExternalStory(null)}
             onStoriesChange={setStories}
+            onOpenMedia={onOpenMedia}
           />
         </div>
         </div>

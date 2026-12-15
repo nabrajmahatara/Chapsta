@@ -6,7 +6,7 @@ import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compr
 import { EXTENDED_REACTIONS, QUICK_REACTIONS } from '../utils/themes';
 import UserProfileCard from './UserProfileCard';
 
-export default function StoryBar({ externalStory, onClearExternalStory, onStoriesChange }) {
+export default function StoryBar({ externalStory, onClearExternalStory, onStoriesChange, onOpenMedia }) {
   const { socket } = useSocket();
   const [stories, setStories] = useState([]);
   const [activeStory, setActiveStory] = useState(null);
@@ -102,7 +102,16 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
     clearTimeout(longPressRef.current);
     longPressRef.current = setTimeout(() => {
       didLongPressRef.current = true;
-      if (author) setProfileUser(author);
+      if (author?.avatarUrl && onOpenMedia) {
+        onOpenMedia({
+          url: resolveMediaUrl(author.avatarUrl),
+          type: 'image',
+          id: `avatar-${author.id}`,
+          title: `${author.displayName || author.username} — Profile Picture`,
+        });
+      } else if (author) {
+        setProfileUser(author);
+      }
     }, 480);
   }
 
@@ -147,7 +156,16 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
           onPointerCancel={cancelLongPress}
           onContextMenu={(e) => {
             e.preventDefault();
-            if (s.author) setProfileUser(s.author);
+            if (s.author?.avatarUrl && onOpenMedia) {
+              onOpenMedia({
+                url: resolveMediaUrl(s.author.avatarUrl),
+                type: 'image',
+                id: `avatar-${s.author.id}`,
+                title: `${s.author.displayName || s.author.username} — Profile Picture`,
+              });
+            } else if (s.author) {
+              setProfileUser(s.author);
+            }
           }}
           onClick={() => {
             if (didLongPressRef.current) return;
