@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
 import { CHAT_THEMES, VerifiedBadge, getFontClass } from '../utils/themes';
+import UserProfileCard from './UserProfileCard';
 
 const QUICK_EMOJIS = ['❤️', '😂', '🔥', '👍', '😮'];
 const MODES = [
@@ -41,6 +42,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
   const [peerTyping, setPeerTyping] = useState(false);
   const [activeEmojiMsg, setActiveEmojiMsg] = useState(null);
   const [revealedIds, setRevealedIds] = useState({});
+  const [profileCardUser, setProfileCardUser] = useState(null);
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
 
@@ -236,15 +238,21 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
     }
   }
 
-  function getSenderLabel(senderId) {
-    const found = conversation?.participants?.find((p) => p.id === senderId);
-    return found?.displayName || found?.username || 'Member';
+  function getSenderObj(senderId) {
+    if (senderId === user.id) return user;
+    return (
+      conversation?.participants?.find((p) => p.id === senderId) ||
+      peer || { id: senderId, username: 'member', displayName: 'Member' }
+    );
   }
 
   return (
     <div className={`flex flex-col h-full ${themeStyle.bg}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-800/80 bg-zinc-900/50 backdrop-blur">
-        <div className="flex items-center gap-3">
+        <div
+          onClick={() => !isGroup && peer && setProfileCardUser(peer)}
+          className={`flex items-center gap-3 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
+        >
           <div className="relative h-10 w-10 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 flex items-center justify-center font-bold text-zinc-950 overflow-hidden">
             {isGroup ? (
               <Users className="h-5 w-5 text-zinc-950" />
@@ -369,7 +377,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
         {messages.length === 0 && (
           <div className="text-center text-xs text-zinc-400 mt-12">
             Messages here disappear automatically ({MODES.find((m) => m.id === mode)?.label}).
@@ -378,87 +386,108 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
 
         {messages.map((msg) => {
           const isMine = msg.sender === user.id;
+          const sender = getSenderObj(msg.sender);
           const isHiddenAfterView =
             !isMine && msg.disappearingMode === 'after_view' && !revealedIds[msg.id];
+          const timeStr = new Date(msg.createdAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
 
           return (
-            <div key={msg.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-              {isGroup && !isMine && (
-                <span className="text-[10px] text-zinc-400 mb-0.5 px-1">
-                  {getSenderLabel(msg.sender)}
-                </span>
-              )}
-              <div className="group relative max-w-md">
+            <div
+              key={msg.id}
+              className="group relative flex items-start gap-3 rounded-xl px-2.5 py-2 hover:bg-white/[0.03] transition"
+            >
+              <button
+                type="button"
+                onClick={() => setProfileCardUser(sender)}
+                className="shrink-0 mt-0.5 h-9 w-9 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-xs font-bold text-zinc-950 hover:ring-2 hover:ring-fuchsia-400/60 transition"
+              >
+                {sender.avatarUrl ? (
+                  <img src={sender.avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  (sender.displayName || sender.username || '?')[0].toUpperCase()
+                )}
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setProfileCardUser(sender)}
+                    className={`text-sm font-semibold hover:underline ${getFontClass(
+                      sender.usernameFont
+                    )} ${isMine ? 'text-fuchsia-300' : 'text-zinc-100'}`}
+                  >
+                    {sender.displayName || sender.username}
+                  </button>
+                  <VerifiedBadge isVerified={sender.isVerified} />
+                  <span className="text-[10px] text-zinc-500 ml-1">{timeStr}</span>
+                </div>
+
                 {isHiddenAfterView ? (
                   <button
                     onClick={() => handleViewMessage(msg)}
-                    className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-200 hover:bg-amber-500/20 transition"
+                    className="mt-1 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-200 hover:bg-amber-500/20 transition"
                   >
                     <Eye className="h-4 w-4" /> Tap to view disappearing{' '}
                     {msg.type === 'snap' ? 'snap' : 'message'}
                   </button>
                 ) : (
-                  <div
-                    className={`rounded-2xl px-4 py-2.5 text-sm ${
-                      isMine
-                        ? `bg-gradient-to-r ${themeStyle.bubbleMine} text-white`
-                        : 'bg-zinc-900/90 border border-zinc-800 text-zinc-100'
-                    }`}
-                  >
+                  <div className="mt-0.5 text-sm text-zinc-200">
                     {msg.mediaUrl && (
                       <img
                         src={msg.mediaUrl}
                         alt="Snap"
-                        className="rounded-xl max-h-64 object-cover mb-1.5"
+                        className="rounded-xl max-h-64 object-cover my-1.5 border border-zinc-800"
                       />
                     )}
-                    {msg.content && <p className="whitespace-pre-wrap">{msg.content}</p>}
+                    {msg.content && (
+                      <p className={`whitespace-pre-wrap break-words ${getFontClass(sender.usernameFont)}`}>
+                        {msg.content}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                <button
-                  onClick={() => setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id)}
-                  className={`absolute top-1/2 -translate-y-1/2 ${
-                    isMine ? '-left-8' : '-right-8'
-                  } opacity-0 group-hover:opacity-100 rounded-full bg-zinc-800 p-1 text-zinc-300 hover:text-white transition`}
-                  title="React"
-                >
-                  <Smile className="h-3.5 w-3.5" />
-                </button>
-
-                {activeEmojiMsg === msg.id && (
-                  <div
-                    className={`absolute z-20 -top-9 ${
-                      isMine ? 'right-0' : 'left-0'
-                    } flex items-center gap-1 rounded-full bg-zinc-800 border border-zinc-700 px-2 py-1 shadow-xl`}
-                  >
-                    {QUICK_EMOJIS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        onClick={() => toggleReaction(msg.id, emoji)}
-                        className="hover:scale-125 transition text-sm"
-                      >
-                        {emoji}
-                      </button>
-                    ))}
+                {msg.reactions?.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {Array.from(new Set(msg.reactions.map((r) => r.emoji))).map((emoji) => {
+                      const count = msg.reactions.filter((r) => r.emoji === emoji).length;
+                      return (
+                        <button
+                          key={emoji}
+                          onClick={() => toggleReaction(msg.id, emoji)}
+                          className="rounded-full bg-zinc-900/90 border border-zinc-800 px-2 py-0.5 text-[11px] hover:border-zinc-700"
+                        >
+                          {emoji} {count > 1 ? count : ''}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {msg.reactions?.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {Array.from(new Set(msg.reactions.map((r) => r.emoji))).map((emoji) => {
-                    const count = msg.reactions.filter((r) => r.emoji === emoji).length;
-                    return (
-                      <button
-                        key={emoji}
-                        onClick={() => toggleReaction(msg.id, emoji)}
-                        className="rounded-full bg-zinc-900 border border-zinc-800 px-2 py-0.5 text-[11px]"
-                      >
-                        {emoji} {count > 1 ? count : ''}
-                      </button>
-                    );
-                  })}
+              <button
+                onClick={() => setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id)}
+                className="opacity-0 group-hover:opacity-100 rounded-lg bg-zinc-800/90 p-1.5 text-zinc-300 hover:text-white transition shrink-0"
+                title="React"
+              >
+                <Smile className="h-3.5 w-3.5" />
+              </button>
+
+              {activeEmojiMsg === msg.id && (
+                <div className="absolute z-20 right-3 -top-6 flex items-center gap-1 rounded-full bg-zinc-800 border border-zinc-700 px-2.5 py-1 shadow-xl">
+                  {QUICK_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      onClick={() => toggleReaction(msg.id, emoji)}
+                      className="hover:scale-125 transition text-sm"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -466,6 +495,14 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
         })}
         <div ref={bottomRef} />
       </div>
+
+      {profileCardUser && (
+        <UserProfileCard
+          targetUser={profileCardUser}
+          onClose={() => setProfileCardUser(null)}
+          onUpdated={onConversationUpdated}
+        />
+      )}
 
       {isBlocked ? (
         <div className="p-4 border-t border-zinc-800 bg-red-950/30 text-center text-xs text-red-300">
