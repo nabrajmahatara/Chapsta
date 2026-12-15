@@ -10,9 +10,11 @@ import {
   Image as ImageIcon,
   Palette,
   Phone,
+  Pin,
   Send,
   SlidersHorizontal,
   Smile,
+  Trash2,
   Users,
   Video,
 } from 'lucide-react';
@@ -50,6 +52,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const [showOptions, setShowOptions] = useState(false);
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
+  const longPressTimerRef = useRef(null);
 
   const isGroup = Boolean(conversation?.isGroup);
   const isPeerOnline = !isGroup && (onlineMap[peer?.id] ?? peer?.isOnline);
@@ -245,6 +248,39 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
     }
   }
 
+  async function togglePin(msgId) {
+    setActiveEmojiMsg(null);
+    try {
+      const data = await apiFetch(`/messages/${msgId}/pin`, { method: 'PATCH' });
+      setMessages((prev) => prev.map((m) => (m.id === data.message.id ? data.message : m)));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function deleteMessage(msgId) {
+    setActiveEmojiMsg(null);
+    try {
+      await apiFetch(`/messages/${msgId}`, { method: 'DELETE' });
+      setMessages((prev) => prev.filter((m) => m.id !== msgId));
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function startLongPress(msgId) {
+    clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = setTimeout(() => {
+      setActiveEmojiMsg(msgId);
+    }, 480);
+  }
+
+  function cancelLongPress() {
+    clearTimeout(longPressTimerRef.current);
+  }
+
+  const pinnedMessages = messages.filter((m) => m.isPinned);
+
   function getSenderObj(senderId) {
     if (senderId === user.id) return user;
     return (
@@ -415,6 +451,26 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
         </div>
       </div>
 
+      {/* Pinned Messages Banner */}
+      {pinnedMessages.length > 0 && (
+        <div className="px-5 py-2 border-b border-[var(--line-subtle)] bg-[var(--bg-card)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0 text-xs">
+            <Pin className="h-3.5 w-3.5 text-[var(--butter)] shrink-0" />
+            <span className="font-semibold text-[var(--butter)] shrink-0">Pinned:</span>
+            <span className="truncate text-[var(--text-primary)]">
+              {pinnedMessages[pinnedMessages.length - 1].content || 'Disappearing Snap'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => togglePin(pinnedMessages[pinnedMessages.length - 1].id)}
+            className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0"
+          >
+            Unpin
+          </button>
+        </div>
+      )}
+
       {/* Message List (Discord-style rows on Level 2 card wash) */}
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
         {messages.length === 0 && (
@@ -436,7 +492,17 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
           return (
             <div
               key={msg.id}
-              className="group relative flex items-start gap-3 rounded-xl px-3 py-2 hover:bg-[var(--bg-card)]/80 transition"
+              onPointerDown={() => startLongPress(msg.id)}
+              onPointerUp={cancelLongPress}
+              onPointerLeave={cancelLongPress}
+              onPointerCancel={cancelLongPress}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setActiveEmojiMsg(msg.id);
+              }}
+              className={`group relative flex items-start gap-3 rounded-xl px-3 py-2 hover:bg-[var(--bg-card)]/80 transition select-none sm:select-text ${
+                msg.isPinned ? 'border-l-2 border-[var(--butter)] bg-[var(--bg-card)]/50' : ''
+              }`}
             >
               <button
                 type="button"
@@ -539,7 +605,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
               </button>
 
               {activeEmojiMsg === msg.id && (
-                <div className="absolute z-20 right-3 -top-6 flex items-center gap-1 rounded-full bg-[var(--bg-popup)] border border-[var(--line-popup)] px-2.5 py-1 shadow-xl">
+                <div className="absolute z-30 right-3 -top-11 flex items-center gap-1.5 rounded-2xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-3 py-1.5 shadow-2xl">
                   {QUICK_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
@@ -549,6 +615,23 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                       {emoji}
                     </button>
                   ))}
+                  <span className="h-4 w-px bg-[var(--line-card)] mx-0.5" />
+                  <button
+                    onClick={() => togglePin(msg.id)}
+                    title={msg.isPinned ? 'Unpin' : 'Pin message'}
+                    className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--butter)] hover:bg-[var(--bg-elevated)]"
+                  >
+                    <Pin className="h-3 w-3" /> {msg.isPinned ? 'Unpin' : 'Pin'}
+                  </button>
+                  {isMine && (
+                    <button
+                      onClick={() => deleteMessage(msg.id)}
+                      title="Delete message"
+                      className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-red-300 hover:bg-red-500/20"
+                    >
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  )}
                 </div>
               )}
             </div>

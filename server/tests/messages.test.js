@@ -83,6 +83,18 @@ describe('Phase 3: Ephemeral Chat, TTL & Emoji Reactions', () => {
       .send({ emoji: '🔥' });
     assert.equal(react2.body.message.reactions.length, 0);
 
+    // 5b. Pin & unpin message, and test sender-only delete
+    const pinRes = await request(app)
+      .patch(`/api/messages/${msgId}/pin`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    assert.equal(pinRes.status, 200);
+    assert.equal(pinRes.body.message.isPinned, true);
+
+    const forbiddenDel = await request(app)
+      .delete(`/api/messages/${msgId}`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    assert.equal(forbiddenDel.status, 403);
+
     // 6. Recipient views after_view message -> vanishes
     const viewRes = await request(app)
       .post(`/api/messages/${msgId}/view`)

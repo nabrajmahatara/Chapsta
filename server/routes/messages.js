@@ -6,8 +6,10 @@ import { canInteract } from '../utils/followGate.js';
 import { compressImageFile } from '../utils/compressMedia.js';
 import {
   addEphemeralMessage,
+  deleteEphemeralMessage,
   getEphemeralMessages,
   markEphemeralViewed,
+  toggleEphemeralPin,
   toggleEphemeralReaction,
 } from '../utils/ephemeralStore.js';
 
@@ -329,6 +331,35 @@ router.post('/:messageId/react', protect, async (req, res) => {
     res.json({ message: payload });
   } catch {
     res.status(500).json({ error: 'Failed to react to message' });
+  }
+});
+
+router.patch('/:messageId/pin', protect, (req, res) => {
+  try {
+    const io = req.app.get('io');
+    const payload = toggleEphemeralPin(req.params.messageId, io);
+    if (!payload) {
+      return res.status(404).json({ error: 'Message not found or expired' });
+    }
+    res.json({ message: payload });
+  } catch {
+    res.status(500).json({ error: 'Failed to pin message' });
+  }
+});
+
+router.delete('/:messageId', protect, (req, res) => {
+  try {
+    const io = req.app.get('io');
+    const result = deleteEphemeralMessage(req.params.messageId, req.user._id, io);
+    if (result.status === 404) {
+      return res.status(404).json({ error: 'Message not found or expired' });
+    }
+    if (result.status === 403) {
+      return res.status(403).json({ error: 'You can only delete your own messages' });
+    }
+    res.json({ ok: true, messageId: result.messageId });
+  } catch {
+    res.status(500).json({ error: 'Failed to delete message' });
   }
 });
 

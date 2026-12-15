@@ -46,6 +46,7 @@ export function serializeEphemeralMessage(msg) {
     disappearingMode: msg.disappearingMode,
     viewedBy: msg.viewedBy,
     reactions: msg.reactions,
+    isPinned: Boolean(msg.isPinned),
     expiresAt: msg.expiresAt,
     createdAt: msg.createdAt,
   };
@@ -73,6 +74,7 @@ export function addEphemeralMessage(
     disappearingMode,
     viewedBy: [],
     reactions: [],
+    isPinned: false,
     expiresAt: expiresAt.toISOString(),
     createdAt: new Date().toISOString(),
   };
@@ -145,4 +147,26 @@ export function toggleEphemeralReaction(messageId, userId, emoji, io) {
     io.to(`conv:${msg.conversationId}`).emit('message:updated', payload);
   }
   return payload;
+}
+
+export function toggleEphemeralPin(messageId, io) {
+  const entry = messageIndex.get(messageId);
+  if (!entry) return null;
+
+  entry.msg.isPinned = !entry.msg.isPinned;
+  const payload = serializeEphemeralMessage(entry.msg);
+  if (io) {
+    io.to(`conv:${entry.msg.conversationId}`).emit('message:updated', payload);
+  }
+  return payload;
+}
+
+export function deleteEphemeralMessage(messageId, requesterId, io) {
+  const entry = messageIndex.get(messageId);
+  if (!entry) return { status: 404 };
+  if (entry.msg.sender !== requesterId.toString()) {
+    return { status: 403 };
+  }
+  removeEphemeralMessage(messageId, io);
+  return { status: 200, ok: true, messageId };
 }
