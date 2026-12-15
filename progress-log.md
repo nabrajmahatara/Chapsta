@@ -97,7 +97,7 @@ innap/
   - Conversation creation (gated by accepted follow), Socket.IO room joining, sending text/ephemeral messages, view-once & timed TTL expiration, live emoji reaction toggle (`message:react`), instant UI removal on expiry.
 - [x] **Phase 4: Snapchat-Style Snaps & 24h Stories**
   - Upload photo/video snaps and stories, view-once snap modal, 24h story ring bar (only visible to confirmed followers), viewer list & story emoji reactions, automatic file cleanup for expired media.
-- [ ] **Phase 5: WebRTC Voice Call, Video Call & Screen Share**
+- [x] **Phase 5: WebRTC Voice Call, Video Call & Screen Share**
   - `CallContext` + `useWebRTC` hook: outgoing/incoming call modal, ringtone/status, audio mute, camera toggle, screen share (`getDisplayMedia` + `replaceTrack`), and hangup cleanup.
 - [ ] **Phase 6: UI/UX Polish & End-to-End Verification**
   - Responsive modern dark/glassmorphic UI, error/edge-case handling (disconnects, declined calls, expired media), and full end-to-end testing of all flows.
@@ -114,4 +114,5 @@ innap/
 | 2026-12-15 | Phase 2 | Implemented Follow model, `canInteract` social gate, follow request/accept/decline routes, enriched user search, and passing tests. | ✅ Done |
 | 2026-12-15 | Phase 3 | Implemented Conversation & TTL Message models, ephemeral chat routes, emoji reactions, Socket.IO handler (chat, presence, typing, WebRTC signaling), and passing tests. | ✅ Done |
 | 2026-12-15 | Phase 4 | Implemented Story model (24h MongoDB TTL), follow-gated stories feed, view tracking, emoji reactions, and passing integration tests. | ✅ Done |
-| — | Phase 5 | WebRTC Voice Call, Video Call & Screen Share + Full React UI. | ⏳ Next |
+| 2026-12-15 | Phase 5 | Built SocketContext, CallContext (WebRTC voice/video/screen-share), CallModal, StoryBar, ExplorePanel, ChatWindow, and HomePage. | ✅ Done |
+| — | Phase 6 | Final verification, README update, and polish. | ⏳ Next |
