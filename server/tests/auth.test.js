@@ -56,4 +56,31 @@ describe('Phase 1: Auth & User Profiles', () => {
     assert.equal(updated.status, 200);
     assert.equal(updated.body.user.bio, 'Ephemeral vibes');
   });
+
+  it('enforces max 5 reset link resends and resets password cleanly', async () => {
+    let lastToken = '';
+    for (let i = 1; i <= 5; i += 1) {
+      const res = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ identifier: 'alice' });
+      assert.equal(res.status, 200);
+      assert.equal(res.body.remainingAttempts, 5 - i);
+      lastToken = res.body.devResetToken;
+    }
+
+    const sixth = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ identifier: 'alice' });
+    assert.equal(sixth.status, 429);
+
+    const reset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: lastToken, newPassword: 'newpassword123' });
+    assert.equal(reset.status, 200);
+
+    const loginNew = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'alice', password: 'newpassword123' });
+    assert.equal(loginNew.status, 200);
+  });
 });

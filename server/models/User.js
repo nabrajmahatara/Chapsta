@@ -84,6 +84,22 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    resetTokenHash: {
+      type: String,
+      default: '',
+    },
+    resetTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    resetResendCount: {
+      type: Number,
+      default: 0,
+    },
+    resetResendWindowStart: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
