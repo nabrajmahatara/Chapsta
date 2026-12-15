@@ -258,7 +258,7 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
         mediaUrl = `/uploads/${req.file.filename}`;
       } else {
         mediaType = 'image';
-        mediaUrl = await compressImageFile(req.file, { maxWidth: 1080, quality: 45 });
+        mediaUrl = await compressImageFile(req.file, { maxWidth: 1440, quality: 82 });
       }
     }
 

@@ -7,7 +7,7 @@ import sharp from 'sharp';
  * on typical photos/PNGs/GIFs while preserving aspect ratio and animation for GIFs).
  * Returns the updated public `/uploads/...` URL.
  */
-export async function compressImageFile(file, { maxWidth = 1080, quality = 45 } = {}) {
+export async function compressImageFile(file, { maxWidth = 1440, quality = 82 } = {}) {
   if (!file || !file.mimetype?.startsWith('image/')) {
     return file ? `/uploads/${file.filename}` : '';
   }
@@ -22,14 +22,14 @@ export async function compressImageFile(file, { maxWidth = 1080, quality = 45 } 
 
     if (isGif) {
       outputBuf = await sharp(inputBuf, { animated: true })
-        .resize({ width: Math.min(maxWidth, 720), withoutEnlargement: true })
-        .gif({ colours: 64, effort: 7, dither: 0.5 })
+        .resize({ width: Math.min(maxWidth, 900), withoutEnlargement: true })
+        .gif({ colours: 128, effort: 7, dither: 0.8 })
         .toBuffer();
     } else {
       outputBuf = await sharp(inputBuf)
         .rotate()
         .resize({ width: maxWidth, withoutEnlargement: true })
-        .webp({ quality, effort: 6 })
+        .webp({ quality, smartSubsample: true, effort: 6 })
         .toBuffer();
     }
 

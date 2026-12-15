@@ -76,14 +76,14 @@ router.patch(
       }
       if (req.files?.avatar?.[0]) {
         req.user.avatarUrl = await compressImageFile(req.files.avatar[0], {
-          maxWidth: 512,
-          quality: 45,
+          maxWidth: 640,
+          quality: 82,
         });
       }
       if (req.files?.cover?.[0]) {
         req.user.coverUrl = await compressImageFile(req.files.cover[0], {
-          maxWidth: 1080,
-          quality: 45,
+          maxWidth: 1440,
+          quality: 82,
         });
       }
 

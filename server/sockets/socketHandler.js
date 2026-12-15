@@ -95,6 +95,16 @@ export function registerSocketHandlers(io) {
       io.to(`user:${to}`).emit('call:screen-toggle', { from: userId, isSharing });
     });
 
+    socket.on('call:renegotiate', ({ to, offer }) => {
+      if (!to || !offer) return;
+      io.to(`user:${to}`).emit('call:renegotiate', { from: userId, offer });
+    });
+
+    socket.on('call:renegotiate-answer', ({ to, answer }) => {
+      if (!to || !answer) return;
+      io.to(`user:${to}`).emit('call:renegotiate-answer', { from: userId, answer });
+    });
+
     socket.on('disconnect', async () => {
       await User.findByIdAndUpdate(userId, { isOnline: false, lastSeen: new Date() }).catch(
         () => {}

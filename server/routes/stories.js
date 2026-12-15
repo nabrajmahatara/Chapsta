@@ -52,7 +52,7 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
     const mediaType = req.file.mimetype.startsWith('video/') ? 'video' : 'image';
     const mediaUrl =
       mediaType === 'image'
-        ? await compressImageFile(req.file, { maxWidth: 1080, quality: 45 })
+        ? await compressImageFile(req.file, { maxWidth: 1440, quality: 82 })
         : `/uploads/${req.file.filename}`;
 
     const story = await Story.create({
