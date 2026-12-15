@@ -5,6 +5,7 @@ import { CallProvider } from './context/CallContext';
 import AuthPage from './pages/AuthPage';
 import HomePage from './pages/HomePage';
 import LegalPage from './pages/LegalPage';
+import MediaViewerPage from './pages/MediaViewerPage';
 
 function getLegalRouteFromPath() {
   if (window.location.pathname === '/terms') return 'terms';
@@ -15,12 +16,28 @@ function getLegalRouteFromPath() {
 function AppShell() {
   const { user, loading } = useAuth();
   const [legalView, setLegalView] = useState(getLegalRouteFromPath);
+  const [mediaPage, setMediaPage] = useState(null);
 
   useEffect(() => {
-    const onPop = () => setLegalView(getLegalRouteFromPath());
+    const onPop = () => {
+      setLegalView(getLegalRouteFromPath());
+      if (window.location.pathname !== '/media') {
+        setMediaPage(null);
+      }
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  function openMedia(media) {
+    window.history.pushState({}, '', '/media');
+    setMediaPage(media);
+  }
+
+  function closeMedia() {
+    window.history.back();
+    setMediaPage(null);
+  }
 
   function openLegal(type) {
     window.history.pushState({}, '', `/${type}`);
@@ -34,6 +51,10 @@ function AppShell() {
 
   if (legalView) {
     return <LegalPage type={legalView} onBack={closeLegal} />;
+  }
+
+  if (mediaPage) {
+    return <MediaViewerPage media={mediaPage} onBack={closeMedia} />;
   }
 
   if (loading) {
@@ -51,7 +72,7 @@ function AppShell() {
   return (
     <SocketProvider>
       <CallProvider>
-        <HomePage onOpenLegal={openLegal} />
+        <HomePage onOpenLegal={openLegal} onOpenMedia={openMedia} />
       </CallProvider>
     </SocketProvider>
   );

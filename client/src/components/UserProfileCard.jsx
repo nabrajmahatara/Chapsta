@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 
-export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
+export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpenMedia }) {
   const { user, setUser } = useAuth();
   const { startCall } = useCall();
   const [stats, setStats] = useState({ followersCount: 0, followingCount: 0, hideFollowLists: false });
@@ -93,7 +93,16 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
             <img
               src={resolveMediaUrl(targetUser.coverUrl)}
               alt="Cover"
-              className="h-full w-full object-cover object-center"
+              onClick={() => {
+                onClose();
+                onOpenMedia?.({
+                  url: resolveMediaUrl(targetUser.coverUrl),
+                  type: 'image',
+                  id: `cover-${targetUser.id}`,
+                  title: `${targetUser.displayName || targetUser.username} — Cover`,
+                });
+              }}
+              className="h-full w-full object-cover object-center cursor-pointer"
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
@@ -120,7 +129,16 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
                 <img
                   src={resolveMediaUrl(targetUser.avatarUrl)}
                   alt=""
-                  className="h-full w-full object-cover object-center"
+                  onClick={() => {
+                    onClose();
+                    onOpenMedia?.({
+                      url: resolveMediaUrl(targetUser.avatarUrl),
+                      type: 'image',
+                      id: `avatar-${targetUser.id}`,
+                      title: `${targetUser.displayName || targetUser.username} — Avatar`,
+                    });
+                  }}
+                  className="h-full w-full object-cover object-center cursor-pointer"
                 />
               ) : (
                 (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()

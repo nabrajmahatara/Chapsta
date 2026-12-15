@@ -35,7 +35,7 @@ import BluetoothModal from '../components/BluetoothModal';
 import UserProfileCard from '../components/UserProfileCard';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
-export default function HomePage({ onOpenLegal }) {
+export default function HomePage({ onOpenLegal, onOpenMedia }) {
   const { user, setUser, logout } = useAuth();
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
@@ -553,6 +553,7 @@ export default function HomePage({ onOpenLegal }) {
               peer={activePeer}
               onConversationUpdated={loadSidebar}
               onBack={() => setActiveConv(null)}
+              onOpenMedia={onOpenMedia}
             />
           ) : (
             <div className="h-full flex flex-col items-center justify-center p-6">
@@ -618,6 +619,7 @@ export default function HomePage({ onOpenLegal }) {
           targetUser={profileCardUser}
           onClose={() => setProfileCardUser(null)}
           onUpdated={loadSidebar}
+          onOpenMedia={onOpenMedia}
         />
       )}
       {messageToast && (

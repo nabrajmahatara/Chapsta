@@ -43,7 +43,7 @@ const MODES = [
   { id: '24h', label: '24h' },
 ];
 
-export default function ChatWindow({ conversation, peer, onConversationUpdated, onBack }) {
+export default function ChatWindow({ conversation, peer, onConversationUpdated, onBack, onOpenMedia }) {
   const { user, setUser } = useAuth();
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
@@ -633,32 +633,65 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                             }
                             className="rounded-xl max-h-64 border border-[var(--line-card)] bg-black cursor-pointer"
                           />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              downloadMediaToDevice(
-                                resolveMediaUrl(msg.mediaUrl),
-                                `chapsta-video-${msg.id}.mp4`
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold hover:brightness-105 transition"
-                          >
-                            <Download className="h-3.5 w-3.5" /> Save Video Before Expiry
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenMedia?.({
+                                  url: resolveMediaUrl(msg.mediaUrl),
+                                  type: 'video',
+                                  id: msg.id,
+                                  title: sender.displayName || sender.username,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--wash-blue)] transition"
+                            >
+                              Open Full Page
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadMediaToDevice(
+                                  resolveMediaUrl(msg.mediaUrl),
+                                  `chapsta-video-${msg.id}.mp4`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold hover:brightness-105 transition"
+                            >
+                              <Download className="h-3.5 w-3.5" /> Save Video
+                            </button>
+                          </div>
                         </div>
                       ) : (
-                        <img
-                          src={resolveMediaUrl(msg.mediaUrl)}
-                          alt="Snap"
-                          onClick={() =>
-                            setMediaPreview({
-                              url: resolveMediaUrl(msg.mediaUrl),
-                              type: 'image',
-                              id: msg.id,
-                            })
-                          }
-                          className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)] cursor-pointer hover:opacity-95 transition"
-                        />
+                        <div className="my-1.5 space-y-1.5">
+                          <img
+                            src={resolveMediaUrl(msg.mediaUrl)}
+                            alt="Snap"
+                            onClick={() =>
+                              onOpenMedia?.({
+                                url: resolveMediaUrl(msg.mediaUrl),
+                                type: 'image',
+                                id: msg.id,
+                                title: sender.displayName || sender.username,
+                              })
+                            }
+                            className="rounded-xl max-h-64 object-cover border border-[var(--line-card)] cursor-pointer hover:opacity-95 transition"
+                          />
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadMediaToDevice(
+                                  resolveMediaUrl(msg.mediaUrl),
+                                  `chapsta-photo-${msg.id}.webp`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] text-[var(--text-primary)] px-2.5 py-1 text-[11px] font-medium hover:border-[var(--wash-blue)] transition"
+                            >
+                              <Download className="h-3 w-3" /> Save Photo
+                            </button>
+                          </div>
+                        </div>
                       )
                     )}
                     {msg.content && (
@@ -891,6 +924,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
           targetUser={profileCardUser}
           onClose={() => setProfileCardUser(null)}
           onUpdated={onConversationUpdated}
+          onOpenMedia={onOpenMedia}
         />
       )}
     </div>
