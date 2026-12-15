@@ -48,6 +48,15 @@ export function formatFollowCount(count = 0) {
   return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
 }
 
+export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '👍', '😮'];
+
+export const EXTENDED_REACTIONS = [
+  '❤️', '😂', '🔥', '👍', '😮', '😢', '😡', '👏', '🙌', '🎉',
+  '💯', '✨', '🥳', '😍', '🤩', '🤔', '🤯', '😭', '💀', '👀',
+  '🫶', '🤝', '🙏', '💪', '⚡', '🌟', '💎', '🦋', '🍀', '☕',
+  '🎵', '🎬', '📸', '🚀', '🛡️', '👑',
+];
+
 export function VerifiedBadge({ isVerified, size = 'h-3.5 w-3.5' }) {
   if (!isVerified) return null;
   return (

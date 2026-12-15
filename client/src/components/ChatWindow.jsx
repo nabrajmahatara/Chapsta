@@ -8,25 +8,34 @@ import {
   Download,
   Eye,
   Image as ImageIcon,
+  Mic,
   Palette,
   Phone,
   Pin,
+  Plus,
   Send,
   SlidersHorizontal,
   Smile,
+  Square,
   Trash2,
   Users,
   Video,
+  X,
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
-import { CHAT_THEMES, VerifiedBadge, getFontClass } from '../utils/themes';
+import {
+  CHAT_THEMES,
+  EXTENDED_REACTIONS,
+  QUICK_REACTIONS,
+  VerifiedBadge,
+  getFontClass,
+} from '../utils/themes';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
 import UserProfileCard from './UserProfileCard';
 
-const QUICK_EMOJIS = ['❤️', '😂', '🔥', '👍', '😮'];
 const MODES = [
   { id: 'after_view', label: 'Delete After View' },
   { id: '10s', label: '10s' },
@@ -47,12 +56,19 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const [isArchived, setIsArchived] = useState(Boolean(conversation?.isArchived));
   const [peerTyping, setPeerTyping] = useState(false);
   const [activeEmojiMsg, setActiveEmojiMsg] = useState(null);
+  const [showMoreEmojis, setShowMoreEmojis] = useState(false);
   const [revealedIds, setRevealedIds] = useState({});
   const [profileCardUser, setProfileCardUser] = useState(null);
+  const [mediaPreview, setMediaPreview] = useState(null); // { url, type, id }
   const [showOptions, setShowOptions] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
   const longPressTimerRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recordTimerRef = useRef(null);
 
   const isGroup = Boolean(conversation?.isGroup);
   const isPeerOnline = !isGroup && (onlineMap[peer?.id] ?? peer?.isOnline);
@@ -237,6 +253,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
 
   async function toggleReaction(msgId, emoji) {
     setActiveEmojiMsg(null);
+    setShowMoreEmojis(false);
     try {
       const data = await apiFetch(`/messages/${msgId}/react`, {
         method: 'POST',
@@ -271,12 +288,61 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   function startLongPress(msgId) {
     clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = setTimeout(() => {
+      setShowMoreEmojis(false);
       setActiveEmojiMsg(msgId);
     }, 480);
   }
 
   function cancelLongPress() {
     clearTimeout(longPressTimerRef.current);
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        clearInterval(recordTimerRef.current);
+        setRecording(false);
+        setRecordSeconds(0);
+        if (audioChunksRef.current.length === 0) return;
+
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const file = new File([blob], `voice-${Date.now()}.webm`, { type: blob.type });
+        const fd = new FormData();
+        fd.append('media', file);
+        fd.append('disappearingMode', mode);
+        try {
+          const data = await apiFetch(`/messages/${conversation.id}`, { method: 'POST', body: fd });
+          setMessages((prev) =>
+            prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+          );
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      setRecordSeconds(0);
+      recordTimerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);
+    } catch {
+      alert('Microphone permission is required to send voice messages.');
+    }
+  }
+
+  function stopRecording(send = true) {
+    if (!mediaRecorderRef.current) return;
+    if (!send) {
+      audioChunksRef.current = [];
+    }
+    mediaRecorderRef.current.stop();
+    mediaRecorderRef.current = null;
   }
 
   const pinnedMessages = messages.filter((m) => m.isPinned);
@@ -542,12 +608,27 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                 ) : (
                   <div className="mt-0.5 text-sm text-[var(--text-primary)]">
                     {msg.mediaUrl && (
-                      msg.mediaType === 'video' || /\.(mp4|webm|mov)$/i.test(msg.mediaUrl) ? (
+                      msg.mediaType === 'audio' || msg.type === 'voice' || /\.(webm|ogg|mp3|wav)$/i.test(msg.mediaUrl) ? (
+                        <div className="my-1.5 flex items-center gap-2">
+                          <audio
+                            src={resolveMediaUrl(msg.mediaUrl)}
+                            controls
+                            className="h-9 max-w-[260px]"
+                          />
+                        </div>
+                      ) : msg.mediaType === 'video' || /\.(mp4|mov)$/i.test(msg.mediaUrl) ? (
                         <div className="my-1.5 space-y-1.5">
                           <video
                             src={resolveMediaUrl(msg.mediaUrl)}
                             controls
-                            className="rounded-xl max-h-64 border border-[var(--line-card)] bg-black"
+                            onClick={() =>
+                              setMediaPreview({
+                                url: resolveMediaUrl(msg.mediaUrl),
+                                type: 'video',
+                                id: msg.id,
+                              })
+                            }
+                            className="rounded-xl max-h-64 border border-[var(--line-card)] bg-black cursor-pointer"
                           />
                           <button
                             type="button"
@@ -566,7 +647,14 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                         <img
                           src={resolveMediaUrl(msg.mediaUrl)}
                           alt="Snap"
-                          className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)]"
+                          onClick={() =>
+                            setMediaPreview({
+                              url: resolveMediaUrl(msg.mediaUrl),
+                              type: 'image',
+                              id: msg.id,
+                            })
+                          }
+                          className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)] cursor-pointer hover:opacity-95 transition"
                         />
                       )
                     )}
@@ -597,7 +685,10 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
               </div>
 
               <button
-                onClick={() => setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id)}
+                onClick={() => {
+                  setShowMoreEmojis(false);
+                  setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id);
+                }}
                 className="opacity-0 group-hover:opacity-100 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0"
                 title="React"
               >
@@ -605,32 +696,56 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
               </button>
 
               {activeEmojiMsg === msg.id && (
-                <div className="absolute z-30 right-3 -top-11 flex items-center gap-1.5 rounded-2xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-3 py-1.5 shadow-2xl">
-                  {QUICK_EMOJIS.map((emoji) => (
+                <div className="absolute z-30 right-3 -top-11 flex flex-col items-end gap-1.5">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-3 py-1.5 shadow-2xl">
+                    {QUICK_REACTIONS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        onClick={() => toggleReaction(msg.id, emoji)}
+                        className="hover:scale-125 transition text-sm"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
                     <button
-                      key={emoji}
-                      onClick={() => toggleReaction(msg.id, emoji)}
-                      className="hover:scale-125 transition text-sm"
+                      type="button"
+                      onClick={() => setShowMoreEmojis((v) => !v)}
+                      title="More emojis"
+                      className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] hover:border-[var(--wash-blue)] p-1 text-[var(--wash-blue)] transition"
                     >
-                      {emoji}
+                      <Plus className="h-3.5 w-3.5" />
                     </button>
-                  ))}
-                  <span className="h-4 w-px bg-[var(--line-card)] mx-0.5" />
-                  <button
-                    onClick={() => togglePin(msg.id)}
-                    title={msg.isPinned ? 'Unpin' : 'Pin message'}
-                    className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--butter)] hover:bg-[var(--bg-elevated)]"
-                  >
-                    <Pin className="h-3 w-3" /> {msg.isPinned ? 'Unpin' : 'Pin'}
-                  </button>
-                  {isMine && (
+                    <span className="h-4 w-px bg-[var(--line-card)] mx-0.5" />
                     <button
-                      onClick={() => deleteMessage(msg.id)}
-                      title="Delete message"
-                      className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-red-300 hover:bg-red-500/20"
+                      onClick={() => togglePin(msg.id)}
+                      title={msg.isPinned ? 'Unpin' : 'Pin message'}
+                      className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--butter)] hover:bg-[var(--bg-elevated)]"
                     >
-                      <Trash2 className="h-3 w-3" /> Delete
+                      <Pin className="h-3 w-3" /> {msg.isPinned ? 'Unpin' : 'Pin'}
                     </button>
+                    {isMine && (
+                      <button
+                        onClick={() => deleteMessage(msg.id)}
+                        title="Delete message"
+                        className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-3 w-3" /> Delete
+                      </button>
+                    )}
+                  </div>
+
+                  {showMoreEmojis && (
+                    <div className="grid grid-cols-9 gap-1 rounded-xl bg-[var(--bg-popup)] border border-[var(--line-popup)] p-2.5 shadow-2xl max-h-40 overflow-y-auto">
+                      {EXTENDED_REACTIONS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => toggleReaction(msg.id, emoji)}
+                          className="hover:scale-125 transition text-base p-1"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
@@ -660,27 +775,112 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             type="button"
             onClick={() => fileRef.current?.click()}
             className="h-11 w-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            title="Send disappearing snap"
+            title="Send photo or video"
           >
             <ImageIcon className="h-4 w-4" />
           </button>
-          <input
-            type="text"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              socket?.emit('typing:start', { conversationId: conversation.id });
-            }}
-            placeholder="Write a disappearing message..."
-            className="flex-1 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
-          />
-          <button
-            type="submit"
-            className="h-11 px-4 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] font-semibold flex items-center justify-center hover:brightness-105 transition"
-          >
-            <Send className="h-4 w-4" />
-          </button>
+
+          {recording ? (
+            <div className="flex-1 h-11 rounded-xl bg-rose-500/15 border border-rose-500/35 px-3 flex items-center justify-between text-xs text-rose-300">
+              <span>Recording voice... 0:{String(recordSeconds).padStart(2, '0')}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => stopRecording(false)}
+                  className="rounded-lg px-2 py-1 hover:bg-rose-500/20 text-[11px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopRecording(true)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 font-semibold"
+                >
+                  <Square className="h-3 w-3" /> Send
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={startRecording}
+                className="h-11 w-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] flex items-center justify-center text-[var(--wash-blue)] hover:brightness-110"
+                title="Send voice message"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+              <input
+                type="text"
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  socket?.emit('typing:start', { conversationId: conversation.id });
+                }}
+                placeholder="Write a disappearing message..."
+                className="flex-1 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
+              />
+              <button
+                type="submit"
+                className="h-11 px-4 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] font-semibold flex items-center justify-center hover:brightness-105 transition"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </>
+          )}
         </form>
+      )}
+
+      {mediaPreview && (
+        <div
+          onClick={() => setMediaPreview(null)}
+          className="fixed inset-0 z-[70] flex flex-col bg-black/92 backdrop-blur-xs p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between pb-3 border-b border-white/10"
+          >
+            <button
+              type="button"
+              onClick={() =>
+                downloadMediaToDevice(
+                  mediaPreview.url,
+                  `chapsta-${mediaPreview.id}.${mediaPreview.type === 'video' ? 'mp4' : 'webp'}`
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-3.5 py-2 text-xs font-semibold hover:brightness-105"
+            >
+              <Download className="h-4 w-4" /> Download{' '}
+              {mediaPreview.type === 'video' ? 'Video' : 'Image'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMediaPreview(null)}
+              className="rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex-1 flex items-center justify-center min-h-0 pt-4"
+          >
+            {mediaPreview.type === 'video' ? (
+              <video
+                src={mediaPreview.url}
+                controls
+                autoPlay
+                className="max-h-full max-w-full rounded-xl"
+              />
+            ) : (
+              <img
+                src={mediaPreview.url}
+                alt="Full view"
+                className="max-h-full max-w-full object-contain rounded-xl"
+              />
+            )}
+          </div>
+        </div>
       )}
 
       {profileCardUser && (

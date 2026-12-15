@@ -249,16 +249,22 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
     }
 
     const mode = req.body.disappearingMode || conv.disappearingMode;
-    const type = req.file ? 'snap' : 'text';
     const content = (req.body.content || '').trim();
 
     let mediaUrl = '';
     let mediaType = '';
+    let type = 'text';
     if (req.file) {
       if (req.file.mimetype.startsWith('video/')) {
+        type = 'snap';
         mediaType = 'video';
         mediaUrl = `/uploads/${req.file.filename}`;
+      } else if (req.file.mimetype.startsWith('audio/')) {
+        type = 'voice';
+        mediaType = 'audio';
+        mediaUrl = `/uploads/${req.file.filename}`;
       } else {
+        type = 'snap';
         mediaType = 'image';
         mediaUrl = await compressImageFile(req.file, { maxWidth: 1440, quality: 82 });
       }

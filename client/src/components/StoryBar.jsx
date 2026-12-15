@@ -3,14 +3,14 @@ import { Download, Eye, Plus, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
+import { EXTENDED_REACTIONS, QUICK_REACTIONS } from '../utils/themes';
 import UserProfileCard from './UserProfileCard';
-
-const STORY_EMOJIS = ['❤️', '🔥', '😂', '😮', '👏'];
 
 export default function StoryBar({ externalStory, onClearExternalStory, onStoriesChange }) {
   const { socket } = useSocket();
   const [stories, setStories] = useState([]);
   const [activeStory, setActiveStory] = useState(null);
+  const [showMoreEmojis, setShowMoreEmojis] = useState(false);
   const [profileUser, setProfileUser] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
@@ -204,36 +204,62 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
               />
             )}
 
-            <div className="px-4 py-3 flex items-center justify-between gap-2 border-t border-[var(--line-card)]">
-              <div className="flex items-center gap-1.5">
-                {STORY_EMOJIS.map((emoji) => (
+            <div className="px-4 py-3 space-y-2 border-t border-[var(--line-card)]">
+              {showMoreEmojis && (
+                <div className="grid grid-cols-9 gap-1 p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] max-h-32 overflow-y-auto">
+                  {EXTENDED_REACTIONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      onClick={() => {
+                        reactStory(emoji);
+                        setShowMoreEmojis(false);
+                      }}
+                      className="hover:scale-125 transition text-base p-1"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  {QUICK_REACTIONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      onClick={() => reactStory(emoji)}
+                      className="rounded-lg bg-[var(--bg-elevated)] hover:brightness-110 px-2 py-1 text-sm transition"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
                   <button
-                    key={emoji}
-                    onClick={() => reactStory(emoji)}
-                    className="rounded-lg bg-[var(--bg-elevated)] hover:brightness-110 px-2.5 py-1.5 text-sm transition"
+                    type="button"
+                    onClick={() => setShowMoreEmojis((v) => !v)}
+                    title="More emojis"
+                    className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] hover:border-[var(--wash-blue)] px-2 py-1 text-xs font-bold text-[var(--wash-blue)] transition"
                   >
-                    {emoji}
+                    +
                   </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                {activeStory.mediaType === 'video' && (
+                </div>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() =>
                       downloadMediaToDevice(
                         resolveMediaUrl(activeStory.mediaUrl),
-                        `chapsta-story-${activeStory.id}.mp4`
+                        `chapsta-story-${activeStory.id}.${
+                          activeStory.mediaType === 'video' ? 'mp4' : 'webp'
+                        }`
                       )
                     }
                     className="flex items-center gap-1 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold"
-                    title="Save video before 24h expiry"
+                    title="Save to device before 24h expiry"
                   >
-                    <Download className="h-3.5 w-3.5" /> Save Video
+                    <Download className="h-3.5 w-3.5" /> Save
                   </button>
-                )}
-                <span className="text-xs text-[var(--text-secondary)]">
-                  {activeStory.reactions?.length || 0} reactions
-                </span>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    {activeStory.reactions?.length || 0}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
