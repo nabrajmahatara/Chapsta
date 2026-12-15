@@ -1,4 +1,13 @@
-const API_BASE = '/api';
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_BASE = `${API_ORIGIN}/api`;
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+    return url;
+  }
+  return `${API_ORIGIN}${url}`;
+}
 
 export function getToken() {
   return localStorage.getItem('chapsta_token');

@@ -9,6 +9,7 @@ import {
   VideoOff,
 } from 'lucide-react';
 import { useCall } from '../context/CallContext';
+import { resolveMediaUrl } from '../api/client';
 
 export default function CallModal() {
   const {
@@ -85,7 +86,7 @@ export default function CallModal() {
             <div className="text-center space-y-2 p-6">
               <div className="mx-auto h-20 w-20 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-2xl font-bold text-slate-950 overflow-hidden">
                 {peerUser?.avatarUrl ? (
-                  <img src={peerUser.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={resolveMediaUrl(peerUser.avatarUrl)} alt="" className="h-full w-full object-cover" />
                 ) : (
                   (peerUser?.displayName || peerUser?.username || '?')[0].toUpperCase()
                 )}

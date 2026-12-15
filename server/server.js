@@ -21,9 +21,21 @@ const __dirname = path.dirname(__filename);
 
 export function createApp() {
   const app = express();
-  const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+  const rawOrigins = process.env.CLIENT_URL || 'http://localhost:5173';
+  const allowedOrigins = rawOrigins.split(',').map((o) => o.trim()).filter(Boolean);
 
-  app.use(cors({ origin: allowedOrigin, credentials: true }));
+  app.use(
+    cors({
+      origin: (origin, cb) => {
+        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+          cb(null, true);
+        } else {
+          cb(new Error('Not allowed by CORS'));
+        }
+      },
+      credentials: true,
+    })
+  );
   app.use(express.json({ limit: '10mb' }));
   app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -48,9 +60,13 @@ export function createApp() {
 export function createServer() {
   const app = createApp();
   const server = http.createServer(app);
+  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
   const io = new Server(server, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: allowedOrigins,
       methods: ['GET', 'POST', 'PATCH', 'DELETE'],
       credentials: true,
     },

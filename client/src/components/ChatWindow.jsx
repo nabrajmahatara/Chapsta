@@ -16,7 +16,7 @@ import {
   Users,
   Video,
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
@@ -276,7 +276,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             {isGroup ? (
               <Users className="h-4 w-4 text-slate-950" />
             ) : peer?.avatarUrl ? (
-              <img src={peer.avatarUrl} alt="" className="h-full w-full object-cover" />
+              <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
             ) : (
               (peer?.displayName || peer?.username || '?')[0].toUpperCase()
             )}
@@ -444,7 +444,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                 className="shrink-0 mt-0.5 h-9 w-9 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950 hover:ring-2 hover:ring-[var(--butter)] transition"
               >
                 {sender.avatarUrl ? (
-                  <img src={sender.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={resolveMediaUrl(sender.avatarUrl)} alt="" className="h-full w-full object-cover" />
                 ) : (
                   (sender.displayName || sender.username || '?')[0].toUpperCase()
                 )}
@@ -479,14 +479,17 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                       msg.mediaType === 'video' || /\.(mp4|webm|mov)$/i.test(msg.mediaUrl) ? (
                         <div className="my-1.5 space-y-1.5">
                           <video
-                            src={msg.mediaUrl}
+                            src={resolveMediaUrl(msg.mediaUrl)}
                             controls
                             className="rounded-xl max-h-64 border border-[var(--line-card)] bg-black"
                           />
                           <button
                             type="button"
                             onClick={() =>
-                              downloadMediaToDevice(msg.mediaUrl, `chapsta-video-${msg.id}.mp4`)
+                              downloadMediaToDevice(
+                                resolveMediaUrl(msg.mediaUrl),
+                                `chapsta-video-${msg.id}.mp4`
+                              )
                             }
                             className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold hover:brightness-105 transition"
                           >
@@ -495,7 +498,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                         </div>
                       ) : (
                         <img
-                          src={msg.mediaUrl}
+                          src={resolveMediaUrl(msg.mediaUrl)}
                           alt="Snap"
                           className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)]"
                         />

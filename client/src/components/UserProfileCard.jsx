@@ -1,5 +1,5 @@
 import { Ban, Bomb, BadgeCheck, Phone, Video, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { VerifiedBadge, getFontClass } from '../utils/themes';
@@ -59,7 +59,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
         {/* Discord-style Cover Banner (GIF / PNG / JPG + Cover Text) */}
         <div className="relative h-32 bg-zinc-950 flex items-center justify-center">
           {targetUser.coverUrl ? (
-            <img src={targetUser.coverUrl} alt="Cover" className="h-full w-full object-cover" />
+            <img src={resolveMediaUrl(targetUser.coverUrl)} alt="Cover" className="h-full w-full object-cover" />
           ) : (
             <div className="h-full w-full bg-gradient-to-r from-fuchsia-600/40 via-indigo-600/40 to-cyan-500/40" />
           )}
@@ -81,7 +81,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
           <div className="relative -mt-10 mb-3 inline-block">
             <div className="h-20 w-20 rounded-full border-4 border-zinc-900 bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-2xl font-bold text-zinc-950">
               {targetUser.avatarUrl ? (
-                <img src={targetUser.avatarUrl} alt="" className="h-full w-full object-cover" />
+                <img src={resolveMediaUrl(targetUser.avatarUrl)} alt="" className="h-full w-full object-cover" />
               ) : (
                 (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()
               )}

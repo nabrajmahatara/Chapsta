@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
-import { getToken } from '../api/client';
+import { API_ORIGIN, getToken } from '../api/client';
 
 const SocketContext = createContext(null);
 
@@ -16,7 +16,7 @@ export function SocketProvider({ children }) {
       return;
     }
 
-    const s = io('/', {
+    const s = io(API_ORIGIN || '/', {
       auth: { token: getToken() },
       transports: ['websocket', 'polling'],
     });

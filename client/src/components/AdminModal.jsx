@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Bomb, Shield, Sparkles, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { VerifiedBadge, getFontClass } from '../utils/themes';
 
 const EFFECTS = [
@@ -101,7 +101,7 @@ export default function AdminModal({ onClose }) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 overflow-hidden flex items-center justify-center text-xs font-bold text-zinc-950">
                     {u.avatarUrl ? (
-                      <img src={u.avatarUrl} alt="" className="h-full w-full object-cover" />
+                      <img src={resolveMediaUrl(u.avatarUrl)} alt="" className="h-full w-full object-cover" />
                     ) : (
                       (u.displayName || u.username)[0].toUpperCase()
                     )}

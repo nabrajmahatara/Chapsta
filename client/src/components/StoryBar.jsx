@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Eye, Plus, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
 
@@ -111,7 +111,7 @@ export default function StoryBar() {
           <div className="p-[2px] rounded-full bg-gradient-to-tr from-[var(--wash-blue)] to-[var(--butter)]">
             <div className="h-11 w-11 rounded-full bg-[var(--bg-card)] border-2 border-[var(--bg-rail)] flex items-center justify-center text-xs font-bold overflow-hidden">
               {s.mediaType === 'image' ? (
-                <img src={s.mediaUrl} alt="" className="h-full w-full object-cover" />
+                <img src={resolveMediaUrl(s.mediaUrl)} alt="" className="h-full w-full object-cover" />
               ) : (
                 (s.author?.displayName || s.author?.username || '?')[0].toUpperCase()
               )}
@@ -143,14 +143,14 @@ export default function StoryBar() {
 
             {activeStory.mediaType === 'video' ? (
               <video
-                src={activeStory.mediaUrl}
+                src={resolveMediaUrl(activeStory.mediaUrl)}
                 controls
                 autoPlay
                 className="w-full max-h-[65vh] object-contain bg-black"
               />
             ) : (
               <img
-                src={activeStory.mediaUrl}
+                src={resolveMediaUrl(activeStory.mediaUrl)}
                 alt={activeStory.caption}
                 className="w-full max-h-[65vh] object-contain bg-black"
               />
@@ -173,7 +173,7 @@ export default function StoryBar() {
                   <button
                     onClick={() =>
                       downloadMediaToDevice(
-                        activeStory.mediaUrl,
+                        resolveMediaUrl(activeStory.mediaUrl),
                         `chapsta-story-${activeStory.id}.mp4`
                       )
                     }

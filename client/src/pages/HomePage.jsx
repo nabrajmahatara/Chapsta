@@ -16,7 +16,7 @@ import {
   Video,
   WifiOff,
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
@@ -215,7 +215,7 @@ export default function HomePage() {
           >
             <div className="h-8 w-8 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950 border border-[var(--line-card)]">
               {user.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+                <img src={resolveMediaUrl(user.avatarUrl)} alt="" className="h-full w-full object-cover" />
               ) : (
                 (user.displayName || user.username)[0].toUpperCase()
               )}
@@ -311,7 +311,7 @@ export default function HomePage() {
                             {conv.isGroup ? (
                               <Users className="h-4 w-4 text-slate-950" />
                             ) : peer?.avatarUrl ? (
-                              <img src={peer.avatarUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
                             ) : (
                               (peer?.displayName || peer?.username || '?')[0].toUpperCase()
                             )}
@@ -366,7 +366,7 @@ export default function HomePage() {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
                             {c.avatarUrl ? (
-                              <img src={c.avatarUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={resolveMediaUrl(c.avatarUrl)} alt="" className="h-full w-full object-cover" />
                             ) : (
                               (c.displayName || c.username)[0].toUpperCase()
                             )}

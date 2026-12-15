@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Camera, Image as ImageIcon, Palette, Type, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { compressImageBeforeUpload } from '../utils/compress';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, getFontClass } from '../utils/themes';
@@ -43,8 +43,8 @@ export default function ProfileModal({ onClose }) {
     }
   }
 
-  const coverPreview = coverFile ? URL.createObjectURL(coverFile) : user.coverUrl;
-  const avatarPreview = avatarFile ? URL.createObjectURL(avatarFile) : user.avatarUrl;
+  const coverPreview = coverFile ? URL.createObjectURL(coverFile) : resolveMediaUrl(user.coverUrl);
+  const avatarPreview = avatarFile ? URL.createObjectURL(avatarFile) : resolveMediaUrl(user.avatarUrl);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
