@@ -3,7 +3,7 @@ import User from '../models/User.js';
 import Follow from '../models/Follow.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
-import { compressImageFile } from '../utils/compressMedia.js';
+import { compressImageToDataUri } from '../utils/compressMedia.js';
 
 const router = Router();
 
@@ -75,13 +75,13 @@ router.patch(
         req.user.isPrivate = isPrivate === true || isPrivate === 'true';
       }
       if (req.files?.avatar?.[0]) {
-        req.user.avatarUrl = await compressImageFile(req.files.avatar[0], {
+        req.user.avatarUrl = await compressImageToDataUri(req.files.avatar[0], {
           maxWidth: 640,
           quality: 82,
         });
       }
       if (req.files?.cover?.[0]) {
-        req.user.coverUrl = await compressImageFile(req.files.cover[0], {
+        req.user.coverUrl = await compressImageToDataUri(req.files.cover[0], {
           maxWidth: 1440,
           quality: 82,
         });

@@ -3,7 +3,12 @@ const API_BASE = `${API_ORIGIN}/api`;
 
 export function resolveMediaUrl(url) {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('blob:') ||
+    url.startsWith('data:')
+  ) {
     return url;
   }
   return `${API_ORIGIN}${url}`;

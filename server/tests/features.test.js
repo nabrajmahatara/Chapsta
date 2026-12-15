@@ -80,7 +80,7 @@ describe('New Features: Admin Verify, Bomb Effects, Themes, Block/Mute/Archive, 
     assert.equal(profRes.body.user.usernameFont, 'cyber');
     assert.equal(profRes.body.user.appTheme, 'neon');
     assert.equal(profRes.body.user.coverText, 'Hello Chapsta!');
-    assert.ok(profRes.body.user.coverUrl.endsWith('.gif'));
+    assert.ok(profRes.body.user.coverUrl.startsWith('data:image/gif;base64,'));
 
     // 5. Follow & confirm, then create group chat, change theme, mute & archive
     const f = await request(app)

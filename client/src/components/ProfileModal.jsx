@@ -62,7 +62,14 @@ export default function ProfileModal({ onClose }) {
         <form onSubmit={handleSave} className="p-5 space-y-4 overflow-y-auto">
           <div className="relative rounded-2xl overflow-hidden border border-[var(--line-card)] bg-[var(--bg-card)] h-32 flex items-center justify-center">
             {coverPreview ? (
-              <img src={coverPreview} alt="Cover" className="h-full w-full object-cover" />
+              <img
+                src={coverPreview}
+                alt="Cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/20" />
             )}
@@ -86,7 +93,14 @@ export default function ProfileModal({ onClose }) {
             <label className="relative cursor-pointer group">
               <div className="h-16 w-16 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950 border border-[var(--line-card)]">
                 {avatarPreview ? (
-                  <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
+                  <img
+                    src={avatarPreview}
+                    alt="Avatar"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   (displayName || user.username)[0].toUpperCase()
                 )}
