@@ -137,12 +137,6 @@ export default function ExplorePanel({ onOpenChat }) {
         <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
           {loading ? 'Searching...' : 'Search by Username'}
         </p>
-        {!query.trim() && (
-          <p className="text-xs text-[var(--text-secondary)] rounded-xl border border-dashed border-[var(--line-card)] bg-[var(--bg-card)] p-3">
-            Registered accounts are hidden for privacy. Type a username or display name above to
-            find someone.
-          </p>
-        )}
         {users.map((u) => (
           <div
             key={u.id}
