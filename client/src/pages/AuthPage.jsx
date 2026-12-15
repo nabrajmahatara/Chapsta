@@ -4,10 +4,11 @@ import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
-export default function AuthPage() {
+export default function AuthPage({ onOpenLegal }) {
   const { login, register } = useAuth();
   const { isInstalled, triggerInstall, installTip, setInstallTip } = usePwaInstall();
   const [mode, setMode] = useState('login'); // login | register | forgot
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [form, setForm] = useState({
     username: '',
     email: '',
@@ -27,6 +28,10 @@ export default function AuthPage() {
     e.preventDefault();
     setError('');
     setInfo('');
+    if (!agreedTerms) {
+      setError('Please check "Yes, I agree" to the Terms & Conditions and Privacy Policy.');
+      return;
+    }
     setSubmitting(true);
     try {
       if (mode === 'login') {
@@ -318,6 +323,40 @@ export default function AuthPage() {
                 </button>
               </div>
             )}
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedTerms}
+                onChange={(e) => setAgreedTerms(e.target.checked)}
+                className="mt-0.5 accent-[var(--butter)] h-4 w-4 shrink-0"
+              />
+              <span>
+                <strong className="text-[var(--text-primary)]">Yes, I agree</strong> to the{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenLegal?.('terms');
+                  }}
+                  className="text-[var(--wash-blue)] underline hover:brightness-110"
+                >
+                  Terms &amp; Conditions
+                </button>{' '}
+                and{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenLegal?.('privacy');
+                  }}
+                  className="text-[var(--wash-blue)] underline hover:brightness-110"
+                >
+                  Privacy Policy
+                </button>
+                .
+              </span>
+            </label>
 
             <button
               type="submit"

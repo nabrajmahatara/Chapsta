@@ -33,7 +33,7 @@ import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
-export default function HomePage() {
+export default function HomePage({ onOpenLegal }) {
   const { user, setUser, logout } = useAuth();
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
@@ -502,7 +502,7 @@ export default function HomePage() {
 
       <CallModal />
       <EffectOverlay />
-      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} onOpenLegal={onOpenLegal} />}
       {showAdmin && <AdminModal onClose={() => setShowAdmin(false)} />}
       {showCreateGroup && (
         <CreateGroupModal

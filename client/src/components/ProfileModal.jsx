@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Camera, Image as ImageIcon, Palette, Type, X } from 'lucide-react';
+import { Camera, FileText, Image as ImageIcon, Palette, ShieldCheck, Type, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { compressImageBeforeUpload } from '../utils/compress';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, getFontClass } from '../utils/themes';
 
-export default function ProfileModal({ onClose }) {
+export default function ProfileModal({ onClose, onOpenLegal }) {
   const { user, setUser } = useAuth();
   const [displayName, setDisplayName] = useState(user.displayName || '');
   const [bio, setBio] = useState(user.bio || '');
@@ -211,6 +211,31 @@ export default function ProfileModal({ onClose }) {
           >
             {saving ? 'Saving...' : 'Save Profile & Theme'}
           </button>
+
+          {onOpenLegal && (
+            <div className="pt-3 border-t border-[var(--line-card)] flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLegal('terms');
+                }}
+                className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--wash-blue)] transition"
+              >
+                <FileText className="h-3.5 w-3.5" /> Terms &amp; Conditions
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLegal('privacy');
+                }}
+                className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--wash-blue)] transition"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> Privacy Policy
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>
