@@ -4,10 +4,10 @@ import {
   ArrowLeft,
   Ban,
   BellOff,
+  ChevronRight,
   Clock,
   Download,
   Eye,
-  Image as ImageIcon,
   Mic,
   Palette,
   Phone,
@@ -20,7 +20,6 @@ import {
   Trash2,
   Users,
   Video,
-  X,
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -59,7 +58,6 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const [showMoreEmojis, setShowMoreEmojis] = useState(false);
   const [revealedIds, setRevealedIds] = useState({});
   const [profileCardUser, setProfileCardUser] = useState(null);
-  const [mediaPreview, setMediaPreview] = useState(null); // { url, type, id }
   const [showOptions, setShowOptions] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -382,77 +380,74 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
 
   return (
     <div className={`relative flex flex-col h-full ${themeStyle.bg}`}>
-      {/* Line-aligned 56px Header (Hick's Law: 3 clean primary controls + Options popover) */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-3 sm:px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Line-aligned 56px Discord-mobile style Header */}
+      <div className="h-14 shrink-0 flex items-center justify-between px-2.5 sm:px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
+              className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
               title="Back"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
           )}
           <div
             onClick={() => !isGroup && peer && setProfileCardUser(peer)}
-            className={`flex items-center gap-3 min-w-0 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
+            className={`flex items-center gap-2.5 min-w-0 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
           >
-          <div className="relative h-9 w-9 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
-            {isGroup ? (
-              <Users className="h-4 w-4 text-slate-950" />
-            ) : peer?.avatarUrl ? (
-              <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
-            ) : (
-              (peer?.displayName || peer?.username || '?')[0].toUpperCase()
-            )}
-            {!isGroup && (
-              <span
-                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-rail)] ${
-                  isPeerOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                }`}
-              />
-            )}
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <p className={`text-sm font-semibold ${!isGroup ? getFontClass(peer?.usernameFont) : ''}`}>
-                {isGroup ? conversation.groupName : peer?.displayName || peer?.username}
-              </p>
-              {!isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
-            </div>
-            <p className="text-[11px] text-[var(--text-secondary)] truncate">
-              {peerTyping
-                ? 'typing...'
-                : isGroup
-                ? `${conversation.participants?.length || 0} members · ${
-                    MODES.find((m) => m.id === mode)?.label
-                  }`
-                : `${isPeerOnline ? 'Online' : `@${peer?.username}`} · ${
-                    MODES.find((m) => m.id === mode)?.label
+            <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
+              {isGroup ? (
+                <Users className="h-4 w-4 text-slate-950" />
+              ) : peer?.avatarUrl ? (
+                <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
+              ) : (
+                (peer?.displayName || peer?.username || '?')[0].toUpperCase()
+              )}
+              {!isGroup && (
+                <span
+                  className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-rail)] ${
+                    isPeerOnline ? 'bg-emerald-400' : 'bg-slate-500'
                   }`}
-            </p>
-          </div>
+                />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1">
+                <p
+                  className={`text-sm font-semibold truncate ${
+                    !isGroup ? getFontClass(peer?.usernameFont) : ''
+                  }`}
+                >
+                  {isGroup ? conversation.groupName : peer?.displayName || peer?.username}
+                </p>
+                {!isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
+                {!isGroup && <ChevronRight className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />}
+              </div>
+              {peerTyping && (
+                <p className="text-[10px] text-[var(--wash-blue)] leading-none">typing...</p>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="relative flex items-center gap-2">
+        <div className="relative flex items-center gap-1 sm:gap-1.5 shrink-0">
           {!isGroup && (
             <>
               <button
                 onClick={() => startCall(peer, 'voice')}
                 title="Voice call"
-                className="h-10 w-10 rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
+                className="h-9 w-9 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
               >
                 <Phone className="h-4 w-4" />
               </button>
               <button
                 onClick={() => startCall(peer, 'video')}
                 title="Video call & Screen share"
-                className="h-10 px-3.5 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] flex items-center gap-1.5 text-xs font-semibold hover:brightness-105 transition"
+                className="h-9 w-9 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
               >
-                <Video className="h-4 w-4" /> Call
+                <Video className="h-4 w-4" />
               </button>
             </>
           )}
@@ -460,10 +455,10 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
           <button
             onClick={() => setShowOptions((v) => !v)}
             title="Chat Theme, Timer, Mute, Archive & Block"
-            className={`h-10 w-10 rounded-xl border flex items-center justify-center transition ${
+            className={`h-9 w-9 rounded-full flex items-center justify-center transition ${
               showOptions
-                ? 'bg-[var(--bg-popup)] border-[var(--line-popup)] text-[var(--butter)]'
-                : 'bg-[var(--bg-card)] border-[var(--line-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-popup)] text-[var(--butter)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -820,7 +815,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       ) : (
         <form
           onSubmit={sendText}
-          className="px-5 py-3 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)] flex items-center gap-2.5"
+          className="px-3 py-2.5 sm:px-4 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)]"
         >
           <input
             ref={fileRef}
@@ -829,44 +824,35 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             className="hidden"
             onChange={sendMedia}
           />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="h-11 w-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            title="Send photo or video"
-          >
-            <ImageIcon className="h-4 w-4" />
-          </button>
-
           {recording ? (
-            <div className="flex-1 h-11 rounded-xl bg-rose-500/15 border border-rose-500/35 px-3 flex items-center justify-between text-xs text-rose-300">
+            <div className="h-11 rounded-full bg-rose-500/15 border border-rose-500/35 px-4 flex items-center justify-between text-xs text-rose-300">
               <span>Recording voice... 0:{String(recordSeconds).padStart(2, '0')}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => stopRecording(false)}
-                  className="rounded-lg px-2 py-1 hover:bg-rose-500/20 text-[11px]"
+                  className="rounded-full px-2.5 py-1 hover:bg-rose-500/20 text-[11px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => stopRecording(true)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 font-semibold"
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--butter)] text-[var(--butter-text)] px-3 py-1 font-semibold"
                 >
                   <Square className="h-3 w-3" /> Send
                 </button>
               </div>
             </div>
           ) : (
-            <>
+            <div className="flex items-center gap-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2 py-1">
               <button
                 type="button"
-                onClick={startRecording}
-                className="h-11 w-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] flex items-center justify-center text-[var(--wash-blue)] hover:brightness-110"
-                title="Send voice message"
+                onClick={() => fileRef.current?.click()}
+                className="h-9 w-9 shrink-0 rounded-full bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+                title="Send photo or video"
               >
-                <Mic className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
               </button>
               <input
                 type="text"
@@ -875,70 +861,30 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                   setText(e.target.value);
                   socket?.emit('typing:start', { conversationId: conversation.id });
                 }}
-                placeholder="Write a disappearing message..."
-                className="flex-1 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
+                placeholder={`Message @${isGroup ? conversation.groupName : peer?.username || 'chat'}`}
+                className="flex-1 min-w-0 h-9 bg-transparent px-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
               />
-              <button
-                type="submit"
-                className="h-11 px-4 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] font-semibold flex items-center justify-center hover:brightness-105 transition"
-              >
-                <Send className="h-4 w-4" />
-              </button>
-            </>
+              {text.trim() ? (
+                <button
+                  type="submit"
+                  className="h-9 w-9 shrink-0 rounded-full bg-[var(--butter)] text-[var(--butter-text)] flex items-center justify-center hover:brightness-105 transition"
+                  title="Send message"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-[var(--wash-blue)] hover:bg-[var(--bg-card)] transition"
+                  title="Send voice message"
+                >
+                  <Mic className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           )}
         </form>
-      )}
-
-      {mediaPreview && (
-        <div
-          onClick={() => setMediaPreview(null)}
-          className="fixed inset-0 z-[70] flex flex-col bg-black/92 backdrop-blur-xs p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between pb-3 border-b border-white/10"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                downloadMediaToDevice(
-                  mediaPreview.url,
-                  `chapsta-${mediaPreview.id}.${mediaPreview.type === 'video' ? 'mp4' : 'webp'}`
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-3.5 py-2 text-xs font-semibold hover:brightness-105"
-            >
-              <Download className="h-4 w-4" /> Download{' '}
-              {mediaPreview.type === 'video' ? 'Video' : 'Image'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMediaPreview(null)}
-              className="rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex-1 flex items-center justify-center min-h-0 pt-4"
-          >
-            {mediaPreview.type === 'video' ? (
-              <video
-                src={mediaPreview.url}
-                controls
-                autoPlay
-                className="max-h-full max-w-full rounded-xl"
-              />
-            ) : (
-              <img
-                src={mediaPreview.url}
-                alt="Full view"
-                className="max-h-full max-w-full object-contain rounded-xl"
-              />
-            )}
-          </div>
-        </div>
       )}
 
       {profileCardUser && (
