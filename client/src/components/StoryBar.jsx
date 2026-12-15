@@ -108,6 +108,7 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
           type: 'image',
           id: `avatar-${author.id}`,
           title: `${author.displayName || author.username} — Profile Picture`,
+          downloadable: false,
         });
       } else if (author) {
         setProfileUser(author);
@@ -162,6 +163,7 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
                 type: 'image',
                 id: `avatar-${s.author.id}`,
                 title: `${s.author.displayName || s.author.username} — Profile Picture`,
+                downloadable: false,
               });
             } else if (s.author) {
               setProfileUser(s.author);

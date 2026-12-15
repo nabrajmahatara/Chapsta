@@ -93,6 +93,8 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
             <img
               src={resolveMediaUrl(targetUser.coverUrl)}
               alt="Cover"
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
               onClick={() => {
                 onClose();
                 onOpenMedia?.({
@@ -100,9 +102,10 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
                   type: 'image',
                   id: `cover-${targetUser.id}`,
                   title: `${targetUser.displayName || targetUser.username} — Cover`,
+                  downloadable: isSelf,
                 });
               }}
-              className="h-full w-full object-cover object-center cursor-pointer"
+              className="h-full w-full object-cover object-center cursor-pointer select-none"
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
@@ -129,6 +132,8 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
                 <img
                   src={resolveMediaUrl(targetUser.avatarUrl)}
                   alt=""
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
                   onClick={() => {
                     onClose();
                     onOpenMedia?.({
@@ -136,9 +141,10 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
                       type: 'image',
                       id: `avatar-${targetUser.id}`,
                       title: `${targetUser.displayName || targetUser.username} — Avatar`,
+                      downloadable: isSelf,
                     });
                   }}
-                  className="h-full w-full object-cover object-center cursor-pointer"
+                  className="h-full w-full object-cover object-center cursor-pointer select-none"
                 />
               ) : (
                 (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()

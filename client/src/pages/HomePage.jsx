@@ -453,6 +453,7 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                       type: 'image',
                                       id: `avatar-${c.id}`,
                                       title: `${c.displayName || c.username} — Profile Picture`,
+                                      downloadable: false,
                                     });
                                   } else {
                                     setProfileCardUser(c);
@@ -470,6 +471,7 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                         type: 'image',
                                         id: `avatar-${c.id}`,
                                         title: `${c.displayName || c.username} — Profile Picture`,
+                                        downloadable: false,
                                       });
                                     } else {
                                       setProfileCardUser(c);
@@ -487,6 +489,7 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                       type: 'image',
                                       id: `avatar-${c.id}`,
                                       title: `${c.displayName || c.username} — Profile Picture`,
+                                      downloadable: false,
                                     });
                                   } else {
                                     setProfileCardUser(c);
