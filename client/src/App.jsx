@@ -1,16 +1,11 @@
-import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { CallProvider } from './context/CallContext';
 import AuthPage from './pages/AuthPage';
 import HomePage from './pages/HomePage';
-import AdminSetupPage from './pages/AdminSetupPage';
 
 function AppShell() {
   const { user, loading } = useAuth();
-  const [isAdminSetup, setIsAdminSetup] = useState(
-    () => window.location.pathname === '/admin-setup'
-  );
 
   if (loading) {
     return (
@@ -20,26 +15,8 @@ function AppShell() {
     );
   }
 
-  if (isAdminSetup) {
-    return (
-      <AdminSetupPage
-        onBack={() => {
-          window.history.replaceState({}, '', '/');
-          setIsAdminSetup(false);
-        }}
-      />
-    );
-  }
-
   if (!user) {
-    return (
-      <AuthPage
-        onOpenAdminSetup={() => {
-          window.history.pushState({}, '', '/admin-setup');
-          setIsAdminSetup(true);
-        }}
-      />
-    );
+    return <AuthPage />;
   }
 
   return (

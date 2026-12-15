@@ -1,56 +1,10 @@
 import { Router } from 'express';
-import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
-import { protect, signToken } from '../middleware/authMiddleware.js';
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
 const VALID_EFFECTS = ['bomb', 'confetti', 'hearts', 'fireworks', 'glitch'];
-
-/**
- * Resets all previous admin accounts and creates a single new Admin account
- * with user-chosen username, email, and password.
- */
-router.post('/setup', async (req, res) => {
-  try {
-    const { username, email, password, displayName } = req.body;
-    if (!username || !email || !password) {
-      return res.status(400).json({ error: 'Admin username, email, and password are required' });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters' });
-    }
-
-    const normalizedUsername = username.trim().toLowerCase();
-    const normalizedEmail = email.trim().toLowerCase();
-
-    // Remove all previous admin accounts
-    await User.deleteMany({ role: 'admin' });
-
-    // Also ensure no non-admin conflict on the chosen username/email
-    const conflict = await User.findOne({
-      $or: [{ username: normalizedUsername }, { email: normalizedEmail }],
-    });
-    if (conflict) {
-      return res.status(409).json({ error: 'That username or email is already used by a member' });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const admin = await User.create({
-      username: normalizedUsername,
-      email: normalizedEmail,
-      passwordHash,
-      displayName: (displayName || username).trim(),
-      role: 'admin',
-      isVerified: true,
-    });
-
-    const token = signToken(admin._id);
-    res.status(201).json({ token, user: admin.toSafeJSON() });
-  } catch (err) {
-    res.status(400).json({ error: err.message || 'Admin setup failed' });
-  }
-});
 
 function requireAdmin(req, res, next) {
   if (req.user?.role !== 'admin') {

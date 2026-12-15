@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Flame, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function AuthPage({ onOpenAdminSetup }) {
+export default function AuthPage() {
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({
@@ -155,18 +155,6 @@ export default function AuthPage({ onOpenAdminSetup }) {
             {submitting ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Join Chapsta'}
           </button>
         </form>
-
-        {onOpenAdminSetup && (
-          <div className="mt-5 pt-4 border-t border-[var(--line-subtle)] text-center">
-            <button
-              type="button"
-              onClick={onOpenAdminSetup}
-              className="text-xs text-[var(--wash-blue)] hover:underline"
-            >
-              Reset &amp; Create Admin Account →
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

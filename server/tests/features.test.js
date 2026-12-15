@@ -1,8 +1,11 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import bcrypt from 'bcryptjs';
 import { connectDB, disconnectDB } from '../config/db.js';
 import { createApp } from '../server.js';
+import User from '../models/User.js';
+import { signToken } from '../middleware/authMiddleware.js';
 
 describe('New Features: Admin Verify, Bomb Effects, Themes, Block/Mute/Archive, Groups', () => {
   let app;
@@ -18,10 +21,17 @@ describe('New Features: Admin Verify, Bomb Effects, Themes, Block/Mute/Archive, 
   });
 
   it('supports admin-only verify & bomb, fonts/themes/cover, block/mute/archive, and group chats', async () => {
-    // 1. Setup single Admin via /api/admin/setup; normal register is always 'user'
-    const adminReg = await request(app)
-      .post('/api/admin/setup')
-      .send({ username: 'owner_admin', email: 'owner@chapsta.app', password: 'password123' });
+    // 1. Admin is created in code/script; normal register is always 'user'
+    const adminDoc = await User.create({
+      username: 'owner_admin',
+      email: 'owner@chapsta.app',
+      passwordHash: await bcrypt.hash('password123', 10),
+      role: 'admin',
+      isVerified: true,
+    });
+    const adminReg = {
+      body: { token: signToken(adminDoc._id), user: adminDoc.toSafeJSON() },
+    };
     const userReg = await request(app)
       .post('/api/auth/register')
       .send({ username: 'regular_user', email: 'reg@chapsta.app', password: 'password123' });
