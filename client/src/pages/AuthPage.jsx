@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeft, Flame, KeyRound, Lock, Mail, RefreshCw, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Download, Flame, KeyRound, Lock, Mail, RefreshCw, User as UserIcon } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 export default function AuthPage() {
   const { login, register } = useAuth();
+  const { isInstalled, triggerInstall, installTip, setInstallTip } = usePwaInstall();
   const [mode, setMode] = useState('login'); // login | register | forgot
   const [form, setForm] = useState({
     username: '',
@@ -325,6 +327,30 @@ export default function AuthPage() {
               {submitting ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Join Chapsta'}
             </button>
           </form>
+        )}
+
+        {!isInstalled && (
+          <div className="mt-5 pt-4 border-t border-[var(--line-subtle)] flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={triggerInstall}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-3.5 py-2 text-xs font-medium text-[var(--wash-blue)] hover:brightness-110 transition"
+            >
+              <Download className="h-3.5 w-3.5" /> Download Chapsta App (PWA)
+            </button>
+            {installTip && (
+              <p className="text-[11px] text-[var(--text-secondary)] text-center">
+                {installTip}{' '}
+                <button
+                  type="button"
+                  onClick={() => setInstallTip('')}
+                  className="underline text-[var(--butter)]"
+                >
+                  Dismiss
+                </button>
+              </p>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -6,6 +6,10 @@ export const APP_THEMES = {
   aurora: { label: 'Aurora Teal Wash' },
   rose: { label: 'Velvet Rose' },
   ocean: { label: 'Deep Ocean' },
+  sunset: { label: 'Warm Amber Sunset' },
+  lavender: { label: 'Lavender Mist' },
+  forest: { label: 'Deep Forest' },
+  obsidian: { label: 'Obsidian Monochrome' },
   light: { label: 'Butter & Sky Light' },
 };
 
@@ -20,11 +24,15 @@ export const CHAT_THEMES = {
 
 export const USERNAME_FONTS = {
   default: { label: 'Modern Sans', className: 'font-sans' },
-  serif: { label: 'Editorial Serif', className: 'font-serif tracking-wide' },
-  mono: { label: 'Hacker Mono', className: 'font-mono tracking-tight' },
-  cursive: { label: 'Script / Cursive', className: 'italic font-serif' },
-  cyber: { label: 'Cyber Caps', className: 'uppercase tracking-widest font-bold' },
-  bubble: { label: 'Bold Pop', className: 'font-extrabold tracking-tight' },
+  serif: { label: 'Editorial Serif (Playfair)', className: 'font-["Playfair_Display",serif]' },
+  mono: { label: 'Hacker Mono (JetBrains)', className: 'font-["JetBrains_Mono",monospace]' },
+  cursive: { label: 'Script Brush (Pacifico)', className: 'font-["Pacifico",cursive]' },
+  cyber: { label: 'Cyberpunk (Orbitron)', className: 'font-["Orbitron",sans-serif] tracking-wider' },
+  bubble: { label: 'Rounded Pop (Fredoka)', className: 'font-["Fredoka",sans-serif]' },
+  syne: { label: 'Artistic Display (Syne)', className: 'font-["Syne",sans-serif] font-bold' },
+  handwriting: { label: 'Handwritten (Caveat)', className: 'font-["Caveat",cursive] text-base' },
+  royal: { label: 'Classic Royal (Cinzel)', className: 'font-["Cinzel",serif] tracking-wide' },
+  grotesk: { label: 'Geometric (Space Grotesk)', className: 'font-["Space_Grotesk",sans-serif]' },
 };
 
 export function getFontClass(fontKey) {

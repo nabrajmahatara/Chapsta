@@ -355,7 +355,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                   className="w-full h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
                 >
                   {Object.entries(CHAT_THEMES).map(([k, v]) => (
-                    <option key={k} value={k}>
+                    <option key={k} value={k} className="bg-[var(--bg-popup)] text-[var(--text-primary)]">
                       {v.label}
                     </option>
                   ))}
@@ -372,7 +372,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                   className="w-full h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
                 >
                   {MODES.map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <option key={m.id} value={m.id} className="bg-[var(--bg-popup)] text-[var(--text-primary)]">
                       {m.label}
                     </option>
                   ))}
@@ -457,7 +457,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                     onClick={() => setProfileCardUser(sender)}
                     className={`text-sm font-semibold hover:underline ${getFontClass(
                       sender.usernameFont
-                    )} ${isMine ? 'text-[var(--butter)]' : 'text-[var(--wash-blue)]'}`}
+                    )} ${isMine ? 'text-[var(--wash-blue)]' : 'text-[var(--text-primary)]'}`}
                   >
                     {sender.displayName || sender.username}
                   </button>

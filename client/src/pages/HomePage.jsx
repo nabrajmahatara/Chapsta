@@ -5,6 +5,7 @@ import {
   Bluetooth,
   CheckCircle2,
   Compass,
+  Download,
   Flame,
   LogOut,
   MessageSquare,
@@ -30,11 +31,14 @@ import ProfileModal from '../components/ProfileModal';
 import AdminModal from '../components/AdminModal';
 import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 export default function HomePage() {
   const { user, setUser, logout } = useAuth();
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
+
+  const { isInstalled, triggerInstall, installTip, setInstallTip } = usePwaInstall();
 
   const [nav, setNav] = useState('chats'); // chats | explore | archived
   const [connections, setConnections] = useState([]);
@@ -195,6 +199,16 @@ export default function HomePage() {
           >
             <Bluetooth className="h-5 w-5" />
           </button>
+
+          {!isInstalled && (
+            <button
+              onClick={triggerInstall}
+              title="Download / Install Chapsta App"
+              className="h-11 w-11 rounded-xl flex items-center justify-center text-[var(--butter)] hover:bg-[var(--bg-card)] transition"
+            >
+              <Download className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-col items-center gap-2 pt-3 border-t border-[var(--line-subtle)] w-full">
@@ -501,6 +515,17 @@ export default function HomePage() {
         />
       )}
       {showBluetooth && <BluetoothModal onClose={() => setShowBluetooth(false)} />}
+      {installTip && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-4 text-xs text-[var(--text-primary)] shadow-2xl flex items-start justify-between gap-3">
+          <span>{installTip}</span>
+          <button
+            onClick={() => setInstallTip('')}
+            className="text-[var(--butter)] font-semibold shrink-0"
+          >
+            OK
+          </button>
+        </div>
+      )}
     </div>
   );
 }

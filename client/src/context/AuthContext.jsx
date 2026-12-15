@@ -8,6 +8,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-theme', user?.appTheme || 'midnight');
+  }, [user?.appTheme]);
+
+  useEffect(() => {
     const token = getToken();
     if (!token) {
       setLoading(false);
