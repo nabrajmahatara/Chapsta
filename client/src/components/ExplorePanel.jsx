@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, MessageCircle, Search, UserCheck, UserPlus, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useSocket } from '../context/SocketContext';
+import { VerifiedBadge, getFontClass } from '../utils/themes';
 
 export default function ExplorePanel({ onOpenChat }) {
   const { socket } = useSocket();
@@ -125,7 +126,12 @@ export default function ExplorePanel({ onOpenChat }) {
             className="flex items-center justify-between rounded-xl bg-zinc-900/60 border border-zinc-800/70 p-2.5"
           >
             <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{u.displayName}</p>
+              <div className="flex items-center gap-1">
+                <p className={`text-xs font-semibold truncate ${getFontClass(u.usernameFont)}`}>
+                  {u.displayName}
+                </p>
+                <VerifiedBadge isVerified={u.isVerified} />
+              </div>
               <p className="text-[11px] text-zinc-400 truncate">@{u.username}</p>
             </div>
             <div>

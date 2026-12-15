@@ -116,3 +116,4 @@ innap/
 | 2026-12-15 | Phase 4 | Implemented Story model (24h MongoDB TTL), follow-gated stories feed, view tracking, emoji reactions, and passing integration tests. | ✅ Done |
 | 2026-12-15 | Phase 5 | Built SocketContext, CallContext (WebRTC voice/video/screen-share), CallModal, StoryBar, ExplorePanel, ChatWindow, and HomePage. | ✅ Done |
 | 2026-12-15 | Phase 6 | Updated `README.md` with setup/usage docs and verified all server integration tests + client production build. | ✅ Done |
+| 2026-12-15 | Phase 7 | Added Admin-only Blue Verified Tick, Admin Bomb & Fun Effects (Confetti/Hearts/Fireworks/Glitch), Avatar & Cover (GIF/PNG/JPG + text), Username Fonts, App & Chat Themes, Block/Mute/Archive, and Group Chats (`5/5` tests + Vite build passing). | ✅ Done |
