@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Camera, Image as ImageIcon, Palette, Type, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { compressImageBeforeUpload } from '../utils/compress';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, getFontClass } from '../utils/themes';
 
 export default function ProfileModal({ onClose }) {
@@ -25,8 +26,12 @@ export default function ProfileModal({ onClose }) {
       fd.append('coverText', coverText);
       fd.append('usernameFont', usernameFont);
       fd.append('appTheme', appTheme);
-      if (avatarFile) fd.append('avatar', avatarFile);
-      if (coverFile) fd.append('cover', coverFile);
+      if (avatarFile) {
+        fd.append('avatar', await compressImageBeforeUpload(avatarFile, { maxWidth: 512, quality: 0.45 }));
+      }
+      if (coverFile) {
+        fd.append('cover', await compressImageBeforeUpload(coverFile, { maxWidth: 1080, quality: 0.45 }));
+      }
 
       const data = await apiFetch('/users/me', { method: 'PATCH', body: fd });
       setUser(data.user);

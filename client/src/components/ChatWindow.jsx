@@ -4,6 +4,7 @@ import {
   Ban,
   BellOff,
   Clock,
+  Download,
   Eye,
   Image as ImageIcon,
   Palette,
@@ -19,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
 import { CHAT_THEMES, VerifiedBadge, getFontClass } from '../utils/themes';
+import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
 import UserProfileCard from './UserProfileCard';
 
 const QUICK_EMOJIS = ['❤️', '😂', '🔥', '👍', '😮'];
@@ -202,8 +204,9 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      const compressed = await compressImageBeforeUpload(file, { maxWidth: 1080, quality: 0.45 });
       const fd = new FormData();
-      fd.append('media', file);
+      fd.append('media', compressed);
       fd.append('disappearingMode', mode);
       const data = await apiFetch(`/messages/${conversation.id}`, { method: 'POST', body: fd });
       setMessages((prev) =>
@@ -460,11 +463,30 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
                 ) : (
                   <div className="mt-0.5 text-sm text-[var(--text-primary)]">
                     {msg.mediaUrl && (
-                      <img
-                        src={msg.mediaUrl}
-                        alt="Snap"
-                        className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)]"
-                      />
+                      msg.mediaType === 'video' || /\.(mp4|webm|mov)$/i.test(msg.mediaUrl) ? (
+                        <div className="my-1.5 space-y-1.5">
+                          <video
+                            src={msg.mediaUrl}
+                            controls
+                            className="rounded-xl max-h-64 border border-[var(--line-card)] bg-black"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadMediaToDevice(msg.mediaUrl, `chapsta-video-${msg.id}.mp4`)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold hover:brightness-105 transition"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Save Video Before Expiry
+                          </button>
+                        </div>
+                      ) : (
+                        <img
+                          src={msg.mediaUrl}
+                          alt="Snap"
+                          className="rounded-xl max-h-64 object-cover my-1.5 border border-[var(--line-card)]"
+                        />
+                      )
                     )}
                     {msg.content && (
                       <p className={`whitespace-pre-wrap break-words ${getFontClass(sender.usernameFont)}`}>

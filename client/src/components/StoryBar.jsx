@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, Plus, X } from 'lucide-react';
+import { Download, Eye, Plus, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useSocket } from '../context/SocketContext';
+import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
 
 const STORY_EMOJIS = ['❤️', '🔥', '😂', '😮', '👏'];
 
@@ -37,8 +38,9 @@ export default function StoryBar() {
     if (!file) return;
     setUploading(true);
     try {
+      const compressed = await compressImageBeforeUpload(file, { maxWidth: 1080, quality: 0.45 });
       const fd = new FormData();
-      fd.append('media', file);
+      fd.append('media', compressed);
       const data = await apiFetch('/stories', { method: 'POST', body: fd });
       setStories((prev) => [data.story, ...prev]);
     } catch (err) {
@@ -166,9 +168,25 @@ export default function StoryBar() {
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-[var(--text-secondary)]">
-                {activeStory.reactions?.length || 0} reactions
-              </span>
+              <div className="flex items-center gap-2">
+                {activeStory.mediaType === 'video' && (
+                  <button
+                    onClick={() =>
+                      downloadMediaToDevice(
+                        activeStory.mediaUrl,
+                        `chapsta-story-${activeStory.id}.mp4`
+                      )
+                    }
+                    className="flex items-center gap-1 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] px-2.5 py-1 text-xs font-semibold"
+                    title="Save video before 24h expiry"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Save Video
+                  </button>
+                )}
+                <span className="text-xs text-[var(--text-secondary)]">
+                  {activeStory.reactions?.length || 0} reactions
+                </span>
+              </div>
             </div>
           </div>
         </div>
