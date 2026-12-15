@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Archive,
   BellOff,
+  Bluetooth,
   CheckCircle2,
   Compass,
   Flame,
@@ -13,6 +14,7 @@ import {
   Shield,
   Users,
   Video,
+  WifiOff,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +29,7 @@ import EffectOverlay from '../components/EffectOverlay';
 import ProfileModal from '../components/ProfileModal';
 import AdminModal from '../components/AdminModal';
 import CreateGroupModal from '../components/CreateGroupModal';
+import BluetoothModal from '../components/BluetoothModal';
 
 export default function HomePage() {
   const { user, setUser, logout } = useAuth();
@@ -42,6 +45,21 @@ export default function HomePage() {
   const [showProfile, setShowProfile] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [showBluetooth, setShowBluetooth] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => setIsOffline(false);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+  }, []);
 
   async function loadSidebar() {
     try {
@@ -112,10 +130,10 @@ export default function HomePage() {
   return (
     <div
       data-theme={user.appTheme || 'midnight'}
-      className="h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)] wash-glow"
+      className="h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)] wash-glow overflow-hidden"
     >
       {/* Zone 1: Global Navigation Rail (Jakob's + Fitts's Law, 44px targets aligned on line) */}
-      <nav className="w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col items-center justify-between py-3">
+      <nav className="w-14 sm:w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col items-center justify-between py-3">
         <div className="flex flex-col items-center gap-2 w-full">
           <div className="h-11 w-11 rounded-xl bg-[var(--butter)] flex items-center justify-center mb-2 shadow">
             <Flame className="h-5 w-5 text-[var(--butter-text)]" />
@@ -169,6 +187,14 @@ export default function HomePage() {
           >
             <Plus className="h-5 w-5" />
           </button>
+
+          <button
+            onClick={() => setShowBluetooth(true)}
+            title="Offline Bluetooth Chat (No Internet)"
+            className="h-11 w-11 rounded-xl flex items-center justify-center text-[var(--wash-blue)] hover:bg-[var(--bg-card)] transition"
+          >
+            <Bluetooth className="h-5 w-5" />
+          </button>
         </div>
 
         <div className="flex flex-col items-center gap-2 pt-3 border-t border-[var(--line-subtle)] w-full">
@@ -206,8 +232,12 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* Zone 2: Inbox / Directory Column (aligned on 56px header line) */}
-      <aside className="w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex flex-col">
+      {/* Zone 2: Inbox / Directory Column (full-width on mobile when no chat active, 304px on md+) */}
+      <aside
+        className={`${
+          activeConv ? 'hidden md:flex' : 'flex flex-1 md:flex-none'
+        } md:w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col`}
+      >
         <div className="h-14 shrink-0 px-4 border-b border-[var(--line-subtle)] flex items-center justify-between">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="text-sm font-semibold tracking-tight">
@@ -388,8 +418,21 @@ export default function HomePage() {
         </div>
       </aside>
 
-      {/* Zone 3: Main Story + Chat Canvas */}
-      <main className="flex-1 flex flex-col min-w-0">
+      {/* Zone 3: Main Story + Chat Canvas (hidden on mobile unless a chat is open) */}
+      <main className={`${activeConv ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0`}>
+        {isOffline && (
+          <div className="px-4 py-2 bg-[var(--butter)] text-[var(--butter-text)] text-xs font-semibold flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <WifiOff className="h-3.5 w-3.5" /> You are offline. Use Bluetooth Chat to talk nearby!
+            </span>
+            <button
+              onClick={() => setShowBluetooth(true)}
+              className="underline font-bold"
+            >
+              Open Bluetooth
+            </button>
+          </div>
+        )}
         <StoryBar />
         <div className="flex-1 min-h-0">
           {activeConv ? (
@@ -397,6 +440,7 @@ export default function HomePage() {
               conversation={activeConv}
               peer={activePeer}
               onConversationUpdated={loadSidebar}
+              onBack={() => setActiveConv(null)}
             />
           ) : (
             <div className="h-full flex flex-col items-center justify-center p-6">
@@ -456,6 +500,7 @@ export default function HomePage() {
           onClose={() => setShowCreateGroup(false)}
         />
       )}
+      {showBluetooth && <BluetoothModal onClose={() => setShowBluetooth(false)} />}
     </div>
   );
 }

@@ -118,6 +118,7 @@ innap/
 | 2026-12-15 | Phase 6 | Updated `README.md` with setup/usage docs and verified all server integration tests + client production build. | ✅ Done |
 | 2026-12-15 | Phase 7 | Added Admin-only Blue Verified Tick, Admin Bomb & Fun Effects (Confetti/Hearts/Fireworks/Glitch), Avatar & Cover (GIF/PNG/JPG + text), Username Fonts, App & Chat Themes, Block/Mute/Archive, and Group Chats (`5/5` tests + Vite build passing). | ✅ Done |
 | 2026-12-15 | Phase 8 | Redesigned UI with Line & Wash (blue shades + butter light), dark elevation hierarchy, UX laws, RAM-only chat (zero DB storage for chats), 60%+ image/GIF compression (`sharp` + Canvas), gzip text compaction, 24h story file cleanup, and Save Video before expiry. | ✅ Done |
+| 2026-12-15 | Phase 9 | Tuned high-quality 82% WebP/GIF compression, fixed WebRTC voice audio, video tracks & screen-share renegotiation, added PWA (`manifest.webmanifest` + `sw.js`), full mobile/tablet/desktop responsiveness, and Offline Web Bluetooth GATT Chat. | ✅ Done |
 
 ---
 

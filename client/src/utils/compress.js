@@ -2,7 +2,7 @@
  * Compresses PNG/JPEG/WebP images on the client via Canvas (~60-90% smaller)
  * while leaving animated GIFs and videos intact for server-side optimization.
  */
-export async function compressImageBeforeUpload(file, { maxWidth = 1024, quality = 0.45 } = {}) {
+export async function compressImageBeforeUpload(file, { maxWidth = 1440, quality = 0.82 } = {}) {
   if (!file || !file.type.startsWith('image/') || file.type === 'image/gif') {
     return file;
   }

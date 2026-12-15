@@ -21,13 +21,21 @@ export function CallProvider({ children }) {
   const [isCameraOff, setIsCameraOff] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [peerScreenSharing, setPeerScreenSharing] = useState(false);
+  const [callError, setCallError] = useState('');
 
+  const callStateRef = useRef('idle');
   const pcRef = useRef(null);
   const pendingOfferRef = useRef(null);
   const pendingCandidatesRef = useRef([]);
   const localStreamRef = useRef(null);
   const screenStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
   const peerIdRef = useRef(null);
+
+  function updateCallState(next) {
+    callStateRef.current = next;
+    setCallState(next);
+  }
 
   function cleanupCall() {
     if (pcRef.current) {
@@ -44,6 +52,7 @@ export function CallProvider({ children }) {
       screenStreamRef.current.getTracks().forEach((t) => t.stop());
       screenStreamRef.current = null;
     }
+    remoteStreamRef.current = null;
     pendingOfferRef.current = null;
     pendingCandidatesRef.current = [];
     peerIdRef.current = null;
@@ -51,7 +60,7 @@ export function CallProvider({ children }) {
     setLocalStream(null);
     setRemoteStream(null);
     setPeerUser(null);
-    setCallState('idle');
+    updateCallState('idle');
     setIsMuted(false);
     setIsCameraOff(false);
     setIsScreenSharing(false);
@@ -61,13 +70,22 @@ export function CallProvider({ children }) {
   function createPeerConnection(targetUserId) {
     const pc = new RTCPeerConnection(ICE_SERVERS);
     const remote = new MediaStream();
+    remoteStreamRef.current = remote;
     setRemoteStream(remote);
 
     pc.ontrack = (event) => {
-      event.streams[0]?.getTracks().forEach((track) => {
-        remote.addTrack(track);
-      });
-      setRemoteStream(new MediaStream(remote.getTracks()));
+      const target = remoteStreamRef.current || new MediaStream();
+      if (event.streams && event.streams[0]) {
+        event.streams[0].getTracks().forEach((track) => {
+          if (!target.getTracks().some((t) => t.id === track.id)) {
+            target.addTrack(track);
+          }
+        });
+      } else if (event.track && !target.getTracks().some((t) => t.id === event.track.id)) {
+        target.addTrack(event.track);
+      }
+      remoteStreamRef.current = target;
+      setRemoteStream(new MediaStream(target.getTracks()));
     };
 
     pc.onicecandidate = (event) => {
@@ -84,6 +102,7 @@ export function CallProvider({ children }) {
   }
 
   async function acquireMedia(type) {
+    setCallError('');
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: true,
       video: type === 'video',
@@ -95,12 +114,12 @@ export function CallProvider({ children }) {
   }
 
   async function startCall(targetUser, type = 'video') {
-    if (!socket || callState !== 'idle') return;
+    if (!socket || callStateRef.current !== 'idle') return;
     try {
       setPeerUser(targetUser);
       peerIdRef.current = targetUser.id;
       setCallType(type);
-      setCallState('outgoing');
+      updateCallState('outgoing');
 
       const stream = await acquireMedia(type);
       const pc = createPeerConnection(targetUser.id);
@@ -115,7 +134,7 @@ export function CallProvider({ children }) {
         callType: type,
       });
     } catch (err) {
-      console.error('Failed to start call:', err);
+      setCallError(err.message || 'Microphone/camera permission denied');
       cleanupCall();
     }
   }
@@ -137,9 +156,9 @@ export function CallProvider({ children }) {
       await pc.setLocalDescription(answer);
 
       socket.emit('call:answer', { to: peerUser.id, answer });
-      setCallState('active');
+      updateCallState('active');
     } catch (err) {
-      console.error('Failed to accept call:', err);
+      setCallError(err.message || 'Could not access microphone/camera');
       rejectCall();
     }
   }
@@ -178,22 +197,39 @@ export function CallProvider({ children }) {
     setIsCameraOff(next);
   }
 
+  async function renegotiateWithPeer(pc) {
+    if (!socket || !peerIdRef.current) return;
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('call:renegotiate', { to: peerIdRef.current, offer });
+  }
+
+  async function stopScreenShareInternal() {
+    const pc = pcRef.current;
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+    }
+    if (pc) {
+      const camTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+      const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
+      if (sender && camTrack) {
+        await sender.replaceTrack(camTrack);
+      } else if (sender && !camTrack) {
+        pc.removeTrack(sender);
+        await renegotiateWithPeer(pc);
+      }
+    }
+    setIsScreenSharing(false);
+    socket?.emit('call:screen-toggle', { to: peerIdRef.current, isSharing: false });
+  }
+
   async function toggleScreenShare() {
     const pc = pcRef.current;
     if (!pc) return;
 
     if (isScreenSharing) {
-      if (screenStreamRef.current) {
-        screenStreamRef.current.getTracks().forEach((t) => t.stop());
-        screenStreamRef.current = null;
-      }
-      const camTrack = localStreamRef.current?.getVideoTracks()[0] || null;
-      const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
-      if (sender && camTrack) {
-        await sender.replaceTrack(camTrack);
-      }
-      setIsScreenSharing(false);
-      socket?.emit('call:screen-toggle', { to: peerIdRef.current, isSharing: false });
+      await stopScreenShareInternal();
       return;
     }
 
@@ -210,24 +246,17 @@ export function CallProvider({ children }) {
         await sender.replaceTrack(screenTrack);
       } else {
         pc.addTrack(screenTrack, displayStream);
+        await renegotiateWithPeer(pc);
       }
 
       screenTrack.onended = () => {
-        if (pcRef.current) {
-          const camTrack = localStreamRef.current?.getVideoTracks()[0] || null;
-          const vSender = pcRef.current.getSenders().find((s) => s.track?.kind === 'video');
-          if (vSender && camTrack) {
-            vSender.replaceTrack(camTrack);
-          }
-          setIsScreenSharing(false);
-          socket?.emit('call:screen-toggle', { to: peerIdRef.current, isSharing: false });
-        }
+        stopScreenShareInternal().catch(() => {});
       };
 
       setIsScreenSharing(true);
       socket?.emit('call:screen-toggle', { to: peerIdRef.current, isSharing: true });
     } catch (err) {
-      console.error('Screen share cancelled or failed:', err);
+      setCallError(err.message || 'Screen share cancelled or blocked');
     }
   }
 
@@ -235,7 +264,7 @@ export function CallProvider({ children }) {
     if (!socket) return;
 
     const onIncoming = ({ from, offer, callType: type }) => {
-      if (callState !== 'idle') {
+      if (callStateRef.current !== 'idle') {
         socket.emit('call:reject', { to: from.id, reason: 'busy' });
         return;
       }
@@ -243,7 +272,7 @@ export function CallProvider({ children }) {
       peerIdRef.current = from.id;
       setCallType(type || 'video');
       pendingOfferRef.current = offer;
-      setCallState('incoming');
+      updateCallState('incoming');
     };
 
     const onAnswered = async ({ answer }) => {
@@ -253,7 +282,20 @@ export function CallProvider({ children }) {
         await pcRef.current.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
       }
       pendingCandidatesRef.current = [];
-      setCallState('active');
+      updateCallState('active');
+    };
+
+    const onRenegotiate = async ({ from, offer }) => {
+      if (!pcRef.current) return;
+      await pcRef.current.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await pcRef.current.createAnswer();
+      await pcRef.current.setLocalDescription(answer);
+      socket.emit('call:renegotiate-answer', { to: from, answer });
+    };
+
+    const onRenegotiateAnswer = async ({ answer }) => {
+      if (!pcRef.current) return;
+      await pcRef.current.setRemoteDescription(new RTCSessionDescription(answer));
     };
 
     const onIce = async ({ candidate }) => {
@@ -271,6 +313,8 @@ export function CallProvider({ children }) {
 
     socket.on('call:incoming', onIncoming);
     socket.on('call:answered', onAnswered);
+    socket.on('call:renegotiate', onRenegotiate);
+    socket.on('call:renegotiate-answer', onRenegotiateAnswer);
     socket.on('call:ice-candidate', onIce);
     socket.on('call:rejected', onRejected);
     socket.on('call:ended', onEnded);
@@ -279,12 +323,14 @@ export function CallProvider({ children }) {
     return () => {
       socket.off('call:incoming', onIncoming);
       socket.off('call:answered', onAnswered);
+      socket.off('call:renegotiate', onRenegotiate);
+      socket.off('call:renegotiate-answer', onRenegotiateAnswer);
       socket.off('call:ice-candidate', onIce);
       socket.off('call:rejected', onRejected);
       socket.off('call:ended', onEnded);
       socket.off('call:screen-toggle', onScreenToggle);
     };
-  }, [socket, callState]);
+  }, [socket]);
 
   return (
     <CallContext.Provider
@@ -298,6 +344,8 @@ export function CallProvider({ children }) {
         isCameraOff,
         isScreenSharing,
         peerScreenSharing,
+        callError,
+        setCallError,
         startCall,
         acceptCall,
         rejectCall,

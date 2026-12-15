@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Archive,
+  ArrowLeft,
   Ban,
   BellOff,
   Clock,
@@ -31,7 +32,7 @@ const MODES = [
   { id: '24h', label: '24h' },
 ];
 
-export default function ChatWindow({ conversation, peer, onConversationUpdated }) {
+export default function ChatWindow({ conversation, peer, onConversationUpdated, onBack }) {
   const { user, setUser } = useAuth();
   const { socket, onlineMap } = useSocket();
   const { startCall } = useCall();
@@ -255,11 +256,22 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
   return (
     <div className={`relative flex flex-col h-full ${themeStyle.bg}`}>
       {/* Line-aligned 56px Header (Hick's Law: 3 clean primary controls + Options popover) */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
-        <div
-          onClick={() => !isGroup && peer && setProfileCardUser(peer)}
-          className={`flex items-center gap-3 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
-        >
+      <div className="h-14 shrink-0 flex items-center justify-between px-3 sm:px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
+        <div className="flex items-center gap-2 min-w-0">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
+              title="Back to chats"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <div
+            onClick={() => !isGroup && peer && setProfileCardUser(peer)}
+            className={`flex items-center gap-3 min-w-0 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
+          >
           <div className="relative h-9 w-9 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
             {isGroup ? (
               <Users className="h-4 w-4 text-slate-950" />
@@ -283,7 +295,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
               </p>
               {!isGroup && <VerifiedBadge isVerified={peer?.isVerified} />}
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)]">
+            <p className="text-[11px] text-[var(--text-secondary)] truncate">
               {peerTyping
                 ? 'typing...'
                 : isGroup
@@ -294,6 +306,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated }
                     MODES.find((m) => m.id === mode)?.label
                   }`}
             </p>
+          </div>
           </div>
         </div>
 
