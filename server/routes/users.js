@@ -10,13 +10,18 @@ const router = Router();
 router.get('/search', protect, async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
-    const filter = { _id: { $ne: req.user._id } };
-    if (q) {
-      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [{ username: regex }, { displayName: regex }];
+    // Privacy: do not list registered users when search query is empty
+    if (!q) {
+      return res.json({ users: [] });
     }
 
-    const users = await User.find(filter).limit(25).sort({ isOnline: -1, username: 1 });
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const filter = {
+      _id: { $ne: req.user._id },
+      $or: [{ username: regex }, { displayName: regex }],
+    };
+
+    const users = await User.find(filter).limit(20).sort({ username: 1 });
     const userIds = users.map((u) => u._id);
     const follows = await Follow.find({
       $or: [
@@ -47,7 +52,14 @@ router.get('/search', protect, async (req, res) => {
         followId = incoming._id.toString();
       }
 
-      return { ...u.toSafeJSON(), followStatus, followId };
+      const safe = u.toSafeJSON();
+      // Hide online/email presence for non-connected users
+      if (followStatus !== 'accepted') {
+        delete safe.email;
+        safe.isOnline = false;
+      }
+
+      return { ...safe, followStatus, followId };
     });
 
     res.json({ users: enriched });
@@ -65,7 +77,8 @@ router.patch(
   ]),
   async (req, res) => {
     try {
-      const { displayName, bio, isPrivate, coverText, usernameFont, appTheme } = req.body;
+      const { displayName, bio, isPrivate, hideFollowLists, coverText, usernameFont, appTheme } =
+        req.body;
       if (displayName !== undefined) req.user.displayName = displayName.trim();
       if (bio !== undefined) req.user.bio = bio.trim();
       if (coverText !== undefined) req.user.coverText = coverText.trim();
@@ -73,6 +86,9 @@ router.patch(
       if (appTheme !== undefined) req.user.appTheme = appTheme;
       if (isPrivate !== undefined) {
         req.user.isPrivate = isPrivate === true || isPrivate === 'true';
+      }
+      if (hideFollowLists !== undefined) {
+        req.user.hideFollowLists = hideFollowLists === true || hideFollowLists === 'true';
       }
       if (req.files?.avatar?.[0]) {
         req.user.avatarUrl = await compressImageToDataUri(req.files.avatar[0], {

@@ -123,6 +123,7 @@ innap/
 | 2026-12-15 | Phase 11 | Added Vercel (`client/vercel.json`, `VITE_API_URL`, `resolveMediaUrl`) and Render (`render.yaml`, multi-origin CORS) production deployment configs (`6/6` tests + Vite build passing). | ✅ Done |
 | 2026-12-15 | Phase 12 | Added 10 fonts, 10 high-contrast themes, contrast fixes, PWA Download App button, Google Apps Script keep-alive, and Long-Press / Right-Click Message Menu (React, Pin, Delete). | ✅ Done |
 | 2026-12-15 | Phase 13 | Stored compressed avatars/covers permanently in MongoDB Data URIs, added WebRTC camera fallback + Metered/Cloudflare TURN support, and added Terms & Conditions (`/terms`) + Privacy Policy (`/privacy`) pages with "Yes, I agree" login/signup consent and Settings links. | ✅ Done |
+| 2026-12-15 | Phase 14 | Refined Line & Wash slate-blue/butter UI, full-screen chat with top-left Back arrow, incoming message popup/browser notifications, story click vs long-press profile, search privacy (hide unregistered/unsearched users), follower/following counts (`<=1000` digits, `>1000` `k`), hide-follow-lists toggle, and Admin fake follower/following boosts (`6/6` tests + Vite build passing). | ✅ Done |
 
 ---
 

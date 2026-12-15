@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Archive,
   BellOff,
@@ -16,6 +16,7 @@ import {
   Users,
   Video,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -31,6 +32,7 @@ import ProfileModal from '../components/ProfileModal';
 import AdminModal from '../components/AdminModal';
 import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
+import UserProfileCard from '../components/UserProfileCard';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
 export default function HomePage({ onOpenLegal }) {
@@ -50,6 +52,12 @@ export default function HomePage({ onOpenLegal }) {
   const [showAdmin, setShowAdmin] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [showBluetooth, setShowBluetooth] = useState(false);
+  const [stories, setStories] = useState([]);
+  const [externalStory, setExternalStory] = useState(null);
+  const [profileCardUser, setProfileCardUser] = useState(null);
+  const [messageToast, setMessageToast] = useState(null);
+  const avatarPressRef = useRef(null);
+  const avatarLongPressedRef = useRef(false);
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -85,8 +93,43 @@ export default function HomePage({ onOpenLegal }) {
   }, []);
 
   useEffect(() => {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
     if (!socket) return;
     const onRefresh = () => loadSidebar();
+    const onMessageNotify = (msg) => {
+      loadSidebar();
+      if (msg.sender === user.id) return;
+      const conv = conversations.find((c) => c.id === msg.conversationId);
+      if (conv?.isMuted) return;
+      if (activeConv?.id === msg.conversationId && !document.hidden) return;
+
+      const senderObj =
+        conv?.participants?.find((p) => p.id === msg.sender) ||
+        connections.find((c) => c.id === msg.sender);
+      const senderName = senderObj?.displayName || senderObj?.username || 'New message';
+      const preview = msg.type === 'snap' ? 'Sent a disappearing snap' : msg.content;
+
+      setMessageToast({
+        id: msg.id,
+        senderName,
+        avatarUrl: senderObj?.avatarUrl || '',
+        preview,
+        conv,
+        peer: senderObj,
+      });
+      setTimeout(() => {
+        setMessageToast((curr) => (curr?.id === msg.id ? null : curr));
+      }, 5000);
+
+      if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification(senderName, { body: preview });
+      }
+    };
     const onVerified = ({ userId, isVerified }) => {
       if (userId === user.id) {
         setUser((prev) => ({ ...prev, isVerified }));
@@ -94,14 +137,14 @@ export default function HomePage({ onOpenLegal }) {
       loadSidebar();
     };
     socket.on('follow:update', onRefresh);
-    socket.on('message:notify', onRefresh);
+    socket.on('message:notify', onMessageNotify);
     socket.on('user:verified', onVerified);
     return () => {
       socket.off('follow:update', onRefresh);
-      socket.off('message:notify', onRefresh);
+      socket.off('message:notify', onMessageNotify);
       socket.off('user:verified', onVerified);
     };
-  }, [socket, user.id]);
+  }, [socket, user.id, activeConv?.id, conversations, connections]);
 
   async function openChat(peer) {
     try {
@@ -382,18 +425,59 @@ export default function HomePage({ onOpenLegal }) {
                         className="flex items-center justify-between rounded-xl p-2.5 cursor-pointer bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--line-card)] transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
-                            {c.avatarUrl ? (
-                              <img src={resolveMediaUrl(c.avatarUrl)} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              (c.displayName || c.username)[0].toUpperCase()
-                            )}
-                            <span
-                              className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-card)] ${
-                                isOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                              }`}
-                            />
-                          </div>
+                          {(() => {
+                            const userStory = stories.find((s) => s.author?.id === c.id);
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (avatarLongPressedRef.current) return;
+                                  if (userStory) setExternalStory(userStory);
+                                  else setProfileCardUser(c);
+                                }}
+                                onPointerDown={(e) => {
+                                  e.stopPropagation();
+                                  avatarLongPressedRef.current = false;
+                                  clearTimeout(avatarPressRef.current);
+                                  avatarPressRef.current = setTimeout(() => {
+                                    avatarLongPressedRef.current = true;
+                                    setProfileCardUser(c);
+                                  }, 480);
+                                }}
+                                onPointerUp={() => clearTimeout(avatarPressRef.current)}
+                                onPointerLeave={() => clearTimeout(avatarPressRef.current)}
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setProfileCardUser(c);
+                                }}
+                                title={
+                                  userStory
+                                    ? 'Click for story · Long press for profile'
+                                    : 'Click for profile'
+                                }
+                                className={`relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden ${
+                                  userStory ? 'ring-2 ring-[var(--butter)]' : ''
+                                }`}
+                              >
+                                {c.avatarUrl ? (
+                                  <img
+                                    src={resolveMediaUrl(c.avatarUrl)}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  (c.displayName || c.username)[0].toUpperCase()
+                                )}
+                                <span
+                                  className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-card)] ${
+                                    isOnline ? 'bg-emerald-400' : 'bg-slate-500'
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })()}
                           <div className="min-w-0">
                             <div className="flex items-center gap-1">
                               <span
@@ -452,7 +536,13 @@ export default function HomePage({ onOpenLegal }) {
           </div>
         )}
         <div className={activeConv ? 'hidden md:block' : 'block'}>
-          <StoryBar />
+          <div className={activeConv ? 'hidden md:block' : 'block'}>
+          <StoryBar
+            externalStory={externalStory}
+            onClearExternalStory={() => setExternalStory(null)}
+            onStoriesChange={setStories}
+          />
+        </div>
         </div>
         <div className="flex-1 min-h-0">
           {activeConv ? (
@@ -521,6 +611,53 @@ export default function HomePage({ onOpenLegal }) {
         />
       )}
       {showBluetooth && <BluetoothModal onClose={() => setShowBluetooth(false)} />}
+      {profileCardUser && (
+        <UserProfileCard
+          targetUser={profileCardUser}
+          onClose={() => setProfileCardUser(null)}
+          onUpdated={loadSidebar}
+        />
+      )}
+      {messageToast && (
+        <div
+          onClick={() => {
+            if (messageToast.conv) openConversation(messageToast.conv);
+            else if (messageToast.peer) openChat(messageToast.peer);
+            setMessageToast(null);
+          }}
+          className="fixed top-4 right-4 z-[60] max-w-xs w-full rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3 shadow-2xl flex items-center gap-3 cursor-pointer hover:brightness-105 transition"
+        >
+          <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950">
+            {messageToast.avatarUrl ? (
+              <img
+                src={resolveMediaUrl(messageToast.avatarUrl)}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              messageToast.senderName[0].toUpperCase()
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+              {messageToast.senderName}
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)] truncate">
+              {messageToast.preview}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMessageToast(null);
+            }}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       {installTip && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-4 text-xs text-[var(--text-primary)] shadow-2xl flex items-start justify-between gap-3">
           <span>{installTip}</span>

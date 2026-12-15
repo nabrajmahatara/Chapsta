@@ -64,5 +64,27 @@ describe('Phase 2: Instagram-style Follow & Confirm Gate', () => {
     assert.equal(conns.status, 200);
     assert.equal(conns.body.connections.length, 1);
     assert.equal(conns.body.connections[0].username, 'bob_f');
+
+    // 5. Privacy: empty search returns [], and hideFollowLists hides list from others
+    const emptySearch = await request(app)
+      .get('/api/users/search?q=')
+      .set('Authorization', `Bearer ${aliceToken}`);
+    assert.equal(emptySearch.body.users.length, 0);
+
+    await request(app)
+      .patch('/api/users/me')
+      .set('Authorization', `Bearer ${bobToken}`)
+      .send({ hideFollowLists: true });
+
+    const stats = await request(app)
+      .get(`/api/follows/stats/${bobId}`)
+      .set('Authorization', `Bearer ${aliceToken}`);
+    assert.equal(stats.body.followersCount, 1);
+
+    const hiddenList = await request(app)
+      .get(`/api/follows/list/${bobId}`)
+      .set('Authorization', `Bearer ${aliceToken}`);
+    assert.equal(hiddenList.body.hidden, true);
+    assert.equal(hiddenList.body.followers.length, 0);
   });
 });

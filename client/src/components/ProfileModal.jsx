@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Camera, FileText, Image as ImageIcon, Palette, ShieldCheck, Type, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Camera, FileText, Image as ImageIcon, Lock, Palette, ShieldCheck, Type, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { compressImageBeforeUpload } from '../utils/compress';
-import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, getFontClass } from '../utils/themes';
+import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 
 export default function ProfileModal({ onClose, onOpenLegal }) {
   const { user, setUser } = useAuth();
@@ -12,9 +12,17 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   const [coverText, setCoverText] = useState(user.coverText || '');
   const [usernameFont, setUsernameFont] = useState(user.usernameFont || 'default');
   const [appTheme, setAppTheme] = useState(user.appTheme || 'midnight');
+  const [hideFollowLists, setHideFollowLists] = useState(Boolean(user.hideFollowLists));
+  const [stats, setStats] = useState({ followersCount: 0, followingCount: 0 });
   const [avatarFile, setAvatarFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiFetch(`/follows/stats/${user.id}`)
+      .then((d) => setStats(d))
+      .catch(() => {});
+  }, [user.id]);
 
   async function handleSave(e) {
     e.preventDefault();
@@ -26,6 +34,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
       fd.append('coverText', coverText);
       fd.append('usernameFont', usernameFont);
       fd.append('appTheme', appTheme);
+      fd.append('hideFollowLists', String(hideFollowLists));
       if (avatarFile) {
         fd.append('avatar', await compressImageBeforeUpload(avatarFile, { maxWidth: 640, quality: 0.82 }));
       }
@@ -125,6 +134,10 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
               <p className={`text-xs text-[var(--text-secondary)] ${getFontClass(usernameFont)}`}>
                 @{user.username}
               </p>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                <strong>{formatFollowCount(stats.followersCount)}</strong> Followers ·{' '}
+                <strong>{formatFollowCount(stats.followingCount)}</strong> Following
+              </p>
             </div>
           </div>
 
@@ -203,6 +216,19 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
               </select>
             </div>
           </div>
+
+          <label className="flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs cursor-pointer">
+            <span className="flex items-center gap-2 text-[var(--text-primary)]">
+              <Lock className="h-3.5 w-3.5 text-[var(--wash-blue)]" />
+              Hide my followers &amp; following lists from others
+            </span>
+            <input
+              type="checkbox"
+              checked={hideFollowLists}
+              onChange={(e) => setHideFollowLists(e.target.checked)}
+              className="accent-[var(--butter)] h-4 w-4"
+            />
+          </label>
 
           <button
             type="submit"

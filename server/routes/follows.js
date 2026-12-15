@@ -2,9 +2,64 @@ import { Router } from 'express';
 import Follow from '../models/Follow.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/authMiddleware.js';
-import { getAcceptedConnectionIds } from '../utils/followGate.js';
+import { canInteract, getAcceptedConnectionIds } from '../utils/followGate.js';
 
 const router = Router();
+
+router.get('/stats/:userId', protect, async (req, res) => {
+  try {
+    const target = await User.findById(req.params.userId);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+
+    const [realFollowers, realFollowing] = await Promise.all([
+      Follow.countDocuments({ following: target._id, status: 'accepted' }),
+      Follow.countDocuments({ follower: target._id, status: 'accepted' }),
+    ]);
+
+    res.json({
+      followersCount: realFollowers + (target.fakeFollowers || 0),
+      followingCount: realFollowing + (target.fakeFollowing || 0),
+      hideFollowLists: Boolean(target.hideFollowLists),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load follow stats' });
+  }
+});
+
+router.get('/list/:userId', protect, async (req, res) => {
+  try {
+    const target = await User.findById(req.params.userId);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+
+    const isSelf = req.user._id.toString() === target._id.toString();
+    if (!isSelf && !(await canInteract(req.user._id, target._id))) {
+      return res.status(403).json({ error: 'Only confirmed connections can view follow lists' });
+    }
+
+    if (!isSelf && target.hideFollowLists) {
+      return res.json({ hidden: true, followers: [], following: [] });
+    }
+
+    const [followerRows, followingRows] = await Promise.all([
+      Follow.find({ following: target._id, status: 'accepted' }).populate(
+        'follower',
+        'username displayName avatarUrl usernameFont isVerified'
+      ),
+      Follow.find({ follower: target._id, status: 'accepted' }).populate(
+        'following',
+        'username displayName avatarUrl usernameFont isVerified'
+      ),
+    ]);
+
+    res.json({
+      hidden: false,
+      followers: followerRows.map((r) => (r.follower?.toSafeJSON ? r.follower.toSafeJSON() : r.follower)),
+      following: followingRows.map((r) => (r.following?.toSafeJSON ? r.following.toSafeJSON() : r.following)),
+    });
+  } catch {
+    res.status(500).json({ error: 'Failed to load follow lists' });
+  }
+});
 
 router.get('/requests', protect, async (req, res) => {
   try {

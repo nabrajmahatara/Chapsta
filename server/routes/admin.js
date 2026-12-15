@@ -44,6 +44,24 @@ router.patch('/users/:userId/verify', protect, requireAdmin, async (req, res) =>
   }
 });
 
+router.patch('/users/:userId/counts', protect, requireAdmin, async (req, res) => {
+  try {
+    const target = await User.findById(req.params.userId);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+
+    if (req.body.fakeFollowers !== undefined) {
+      target.fakeFollowers = Math.max(0, Number(req.body.fakeFollowers) || 0);
+    }
+    if (req.body.fakeFollowing !== undefined) {
+      target.fakeFollowing = Math.max(0, Number(req.body.fakeFollowing) || 0);
+    }
+    await target.save();
+    res.json({ user: target.toSafeJSON() });
+  } catch {
+    res.status(500).json({ error: 'Failed to update fake counts' });
+  }
+});
+
 router.post('/effect', protect, requireAdmin, async (req, res) => {
   try {
     const { targetUserId, effect = 'bomb', message } = req.body;

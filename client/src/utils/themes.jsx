@@ -39,6 +39,15 @@ export function getFontClass(fontKey) {
   return USERNAME_FONTS[fontKey]?.className || USERNAME_FONTS.default.className;
 }
 
+/**
+ * Shows exact digits up to 1000 (e.g. 999, 1000), and "k" suffix above 1000 (e.g. 1.5k, 12k).
+ */
+export function formatFollowCount(count = 0) {
+  const n = Math.max(0, Number(count) || 0);
+  if (n <= 1000) return String(n);
+  return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+}
+
 export function VerifiedBadge({ isVerified, size = 'h-3.5 w-3.5' }) {
   if (!isVerified) return null;
   return (

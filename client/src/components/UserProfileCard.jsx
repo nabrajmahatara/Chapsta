@@ -1,16 +1,46 @@
-import { Ban, Bomb, BadgeCheck, Phone, Video, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Ban, Bomb, BadgeCheck, Lock, Phone, Video, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
-import { VerifiedBadge, getFontClass } from '../utils/themes';
+import { VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 
 export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
   const { user, setUser } = useAuth();
   const { startCall } = useCall();
+  const [stats, setStats] = useState({ followersCount: 0, followingCount: 0, hideFollowLists: false });
+  const [listMode, setListMode] = useState(null); // null | 'followers' | 'following'
+  const [listData, setListData] = useState({ followers: [], following: [], message: '' });
+
+  useEffect(() => {
+    if (!targetUser?.id) return;
+    setListMode(null);
+    apiFetch(`/follows/stats/${targetUser.id}`)
+      .then((d) => setStats(d))
+      .catch(() => {});
+  }, [targetUser?.id]);
 
   if (!targetUser) return null;
   const isSelf = targetUser.id === user.id;
   const isBlocked = (user.blockedUsers || []).includes(targetUser.id);
+
+  async function openList(mode) {
+    if (listMode === mode) {
+      setListMode(null);
+      return;
+    }
+    setListMode(mode);
+    try {
+      const data = await apiFetch(`/follows/list/${targetUser.id}`);
+      if (data.hidden) {
+        setListData({ followers: [], following: [], message: 'User hid their follow lists.' });
+      } else {
+        setListData({ followers: data.followers || [], following: data.following || [], message: '' });
+      }
+    } catch (err) {
+      setListData({ followers: [], following: [], message: err.message });
+    }
+  }
 
   async function toggleBlock() {
     try {
@@ -47,25 +77,32 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
     }
   }
 
+  const activeItems = listMode === 'followers' ? listData.followers : listData.following;
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl"
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col"
       >
-        {/* Cover Banner */}
-        <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
+        <div className="relative h-32 shrink-0 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
           {targetUser.coverUrl ? (
-            <img src={resolveMediaUrl(targetUser.coverUrl)} alt="Cover" className="h-full w-full object-cover" />
+            <img
+              src={resolveMediaUrl(targetUser.coverUrl)}
+              alt="Cover"
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
           )}
           {targetUser.coverText && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-4 text-center">
-              <span className="text-sm font-semibold text-white drop-shadow">{targetUser.coverText}</span>
+              <span className="text-sm font-semibold text-white drop-shadow">
+                {targetUser.coverText}
+              </span>
             </div>
           )}
           <button
@@ -76,19 +113,22 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
           </button>
         </div>
 
-        <div className="px-5 pb-5">
-          {/* Overlapping Avatar */}
+        <div className="px-5 pb-5 overflow-y-auto">
           <div className="relative -mt-9 mb-3 inline-block">
             <div className="h-18 w-18 rounded-full border-4 border-[var(--bg-popup)] bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950">
               {targetUser.avatarUrl ? (
-                <img src={resolveMediaUrl(targetUser.avatarUrl)} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={resolveMediaUrl(targetUser.avatarUrl)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()
               )}
             </div>
             <span
-              className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-zinc-900 ${
-                targetUser.isOnline ? 'bg-emerald-400' : 'bg-zinc-600'
+              className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-[var(--bg-popup)] ${
+                targetUser.isOnline ? 'bg-emerald-400' : 'bg-slate-500'
               }`}
             />
           </div>
@@ -99,7 +139,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
             </h3>
             <VerifiedBadge isVerified={targetUser.isVerified} size="h-4 w-4" />
             {targetUser.role === 'admin' && (
-              <span className="rounded bg-amber-500/20 text-amber-300 px-1.5 py-0.5 text-[10px] font-semibold">
+              <span className="rounded bg-[var(--butter)]/20 text-[var(--butter)] px-1.5 py-0.5 text-[10px] font-semibold">
                 ADMIN
               </span>
             )}
@@ -107,6 +147,61 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated }) {
           <p className={`text-xs text-[var(--text-secondary)] ${getFontClass(targetUser.usernameFont)}`}>
             @{targetUser.username}
           </p>
+
+          {/* Follower & Following Counts */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => openList('followers')}
+              className={`rounded-lg border px-3 py-2 text-left transition ${
+                listMode === 'followers'
+                  ? 'border-[var(--wash-blue)] bg-[var(--bg-elevated)]'
+                  : 'border-[var(--line-card)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <p className="text-sm font-bold text-[var(--text-primary)]">
+                {formatFollowCount(stats.followersCount)}
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+                Followers {stats.hideFollowLists && !isSelf && <Lock className="h-2.5 w-2.5" />}
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => openList('following')}
+              className={`rounded-lg border px-3 py-2 text-left transition ${
+                listMode === 'following'
+                  ? 'border-[var(--wash-blue)] bg-[var(--bg-elevated)]'
+                  : 'border-[var(--line-card)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <p className="text-sm font-bold text-[var(--text-primary)]">
+                {formatFollowCount(stats.followingCount)}
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+                Following {stats.hideFollowLists && !isSelf && <Lock className="h-2.5 w-2.5" />}
+              </p>
+            </button>
+          </div>
+
+          {listMode && (
+            <div className="mt-2 rounded-lg border border-[var(--line-card)] bg-[var(--bg-card)] p-2.5 max-h-36 overflow-y-auto space-y-1.5">
+              {listData.message ? (
+                <p className="text-[11px] text-[var(--text-secondary)]">{listData.message}</p>
+              ) : activeItems.length === 0 ? (
+                <p className="text-[11px] text-[var(--text-secondary)]">None yet.</p>
+              ) : (
+                activeItems.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between text-xs">
+                    <span className={`font-medium ${getFontClass(item.usernameFont)}`}>
+                      {item.displayName} <VerifiedBadge isVerified={item.isVerified} />
+                    </span>
+                    <span className="text-[11px] text-[var(--text-secondary)]">@{item.username}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
           <div className="mt-3 rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] p-3">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">

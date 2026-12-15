@@ -57,6 +57,20 @@ export default function AdminModal({ onClose }) {
     }
   }
 
+  async function updateCounts(u, fakeFollowers, fakeFollowing) {
+    try {
+      const data = await apiFetch(`/admin/users/${u.id}/counts`, {
+        method: 'PATCH',
+        body: JSON.stringify({ fakeFollowers, fakeFollowing }),
+      });
+      setUsers((prev) => prev.map((row) => (row.id === u.id ? data.user : row)));
+      setStatusMsg(`Updated counts for @${u.username}`);
+      setTimeout(() => setStatusMsg(''), 2500);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4">
       <div className="w-full max-w-2xl rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[88dvh] flex flex-col">
@@ -159,6 +173,30 @@ export default function AdminModal({ onClose }) {
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                   </button>
+                </div>
+
+                <div className="w-full pt-2 mt-1 border-t border-[var(--line-subtle)] flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Boost counts:</span>
+                  <label className="flex items-center gap-1">
+                    <span className="text-[var(--text-secondary)]">Followers</span>
+                    <input
+                      type="number"
+                      min={0}
+                      defaultValue={u.fakeFollowers || 0}
+                      onBlur={(e) => updateCounts(u, Number(e.target.value), u.fakeFollowing || 0)}
+                      className="w-20 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2 text-xs text-[var(--text-primary)]"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <span className="text-[var(--text-secondary)]">Following</span>
+                    <input
+                      type="number"
+                      min={0}
+                      defaultValue={u.fakeFollowing || 0}
+                      onBlur={(e) => updateCounts(u, u.fakeFollowers || 0, Number(e.target.value))}
+                      className="w-20 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--line-card)] px-2 text-xs text-[var(--text-primary)]"
+                    />
+                  </label>
                 </div>
               </div>
             ))

@@ -3,20 +3,26 @@ import { Download, Eye, Plus, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
+import UserProfileCard from './UserProfileCard';
 
 const STORY_EMOJIS = ['❤️', '🔥', '😂', '😮', '👏'];
 
-export default function StoryBar() {
+export default function StoryBar({ externalStory, onClearExternalStory, onStoriesChange }) {
   const { socket } = useSocket();
   const [stories, setStories] = useState([]);
   const [activeStory, setActiveStory] = useState(null);
+  const [profileUser, setProfileUser] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
+  const longPressRef = useRef(null);
+  const didLongPressRef = useRef(false);
 
   async function loadStories() {
     try {
       const data = await apiFetch('/stories/feed');
-      setStories(data.stories || []);
+      const list = data.stories || [];
+      setStories(list);
+      onStoriesChange?.(list);
     } catch {
       // ignore
     }
@@ -27,8 +33,21 @@ export default function StoryBar() {
   }, []);
 
   useEffect(() => {
+    if (externalStory) {
+      openStory(externalStory);
+      onClearExternalStory?.();
+    }
+  }, [externalStory]);
+
+  useEffect(() => {
     if (!socket) return;
-    const onNewStory = (story) => setStories((prev) => [story, ...prev]);
+    const onNewStory = (story) => {
+      setStories((prev) => {
+        const next = [story, ...prev];
+        onStoriesChange?.(next);
+        return next;
+      });
+    };
     socket.on('story:new', onNewStory);
     return () => socket.off('story:new', onNewStory);
   }, [socket]);
@@ -38,11 +57,15 @@ export default function StoryBar() {
     if (!file) return;
     setUploading(true);
     try {
-      const compressed = await compressImageBeforeUpload(file, { maxWidth: 1080, quality: 0.45 });
+      const compressed = await compressImageBeforeUpload(file, { maxWidth: 1440, quality: 0.82 });
       const fd = new FormData();
       fd.append('media', compressed);
       const data = await apiFetch('/stories', { method: 'POST', body: fd });
-      setStories((prev) => [data.story, ...prev]);
+      setStories((prev) => {
+        const next = [data.story, ...prev];
+        onStoriesChange?.(next);
+        return next;
+      });
     } catch (err) {
       alert(err.message);
     } finally {
@@ -74,6 +97,19 @@ export default function StoryBar() {
     }
   }
 
+  function startLongPress(author) {
+    didLongPressRef.current = false;
+    clearTimeout(longPressRef.current);
+    longPressRef.current = setTimeout(() => {
+      didLongPressRef.current = true;
+      if (author) setProfileUser(author);
+    }, 480);
+  }
+
+  function cancelLongPress() {
+    clearTimeout(longPressRef.current);
+  }
+
   return (
     <div className="h-22 shrink-0 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)] px-5 flex items-center gap-4 overflow-x-auto">
       <input
@@ -98,15 +134,27 @@ export default function StoryBar() {
 
       {stories.length === 0 && (
         <span className="text-xs text-[var(--text-secondary)] border-l border-[var(--line-subtle)] pl-4">
-          24h disappearing stories from your confirmed connections appear here.
+          24h stories from confirmed connections appear here.
         </span>
       )}
 
       {stories.map((s) => (
         <button
           key={s.id}
-          onClick={() => openStory(s)}
-          className="shrink-0 flex flex-col items-center gap-1"
+          onPointerDown={() => startLongPress(s.author)}
+          onPointerUp={cancelLongPress}
+          onPointerLeave={cancelLongPress}
+          onPointerCancel={cancelLongPress}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (s.author) setProfileUser(s.author);
+          }}
+          onClick={() => {
+            if (didLongPressRef.current) return;
+            openStory(s);
+          }}
+          title="Click for story · Long press for profile"
+          className="shrink-0 flex flex-col items-center gap-1 select-none"
         >
           <div className="p-[2px] rounded-full bg-gradient-to-tr from-[var(--wash-blue)] to-[var(--butter)]">
             <div className="h-11 w-11 rounded-full bg-[var(--bg-card)] border-2 border-[var(--bg-rail)] flex items-center justify-center text-xs font-bold overflow-hidden">
@@ -124,8 +172,8 @@ export default function StoryBar() {
       ))}
 
       {activeStory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-md rounded-2xl overflow-hidden border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+          <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line-card)]">
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold">@{activeStory.author?.username}</span>
@@ -190,6 +238,10 @@ export default function StoryBar() {
             </div>
           </div>
         </div>
+      )}
+
+      {profileUser && (
+        <UserProfileCard targetUser={profileUser} onClose={() => setProfileUser(null)} />
       )}
     </div>
   );

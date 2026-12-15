@@ -98,6 +98,20 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    hideFollowLists: {
+      type: Boolean,
+      default: false,
+    },
+    fakeFollowers: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    fakeFollowing: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     isOnline: {
       type: Boolean,
       default: false,
@@ -142,6 +156,9 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     blockedUsers: (this.blockedUsers || []).map((id) => id.toString()),
     bio: this.bio,
     isPrivate: this.isPrivate,
+    hideFollowLists: Boolean(this.hideFollowLists),
+    fakeFollowers: this.fakeFollowers || 0,
+    fakeFollowing: this.fakeFollowing || 0,
     isOnline: this.isOnline,
     lastSeen: this.lastSeen,
     createdAt: this.createdAt,
