@@ -10,6 +10,7 @@ import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import followRoutes from './routes/follows.js';
 import messageRoutes from './routes/messages.js';
+import storyRoutes from './routes/stories.js';
 import { registerSocketHandlers } from './sockets/socketHandler.js';
 
 dotenv.config();
@@ -33,6 +34,7 @@ export function createApp() {
   app.use('/api/users', userRoutes);
   app.use('/api/follows', followRoutes);
   app.use('/api/messages', messageRoutes);
+  app.use('/api/stories', storyRoutes);
 
   app.use((err, _req, res, _next) => {
     res.status(err.status || 400).json({ error: err.message || 'Request failed' });
