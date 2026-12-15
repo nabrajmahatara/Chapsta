@@ -1,17 +1,23 @@
 {
-  "name": "Chapsta — Ephemeral Social & Live Calls",
+  "name": "Chapsta",
   "short_name": "Chapsta",
-  "description": "Instagram follow-confirm, Snapchat disappearing chats & 24h stories, WebRTC calls, and offline Bluetooth chat.",
+  "description": "Follow to connect, disappearing chats & 24h stories, live calls, and offline Bluetooth chat.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070b14",
-  "theme_color": "#070b14",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
