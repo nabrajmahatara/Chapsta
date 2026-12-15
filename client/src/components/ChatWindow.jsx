@@ -63,6 +63,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const [showOptions, setShowOptions] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [waveformBars, setWaveformBars] = useState(() => Array(20).fill(12));
   const [pendingPerm, setPendingPerm] = useState(null); // 'media_upload' | 'voice_message'
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
@@ -70,6 +71,8 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const recordTimerRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const rafRef = useRef(null);
 
   const isGroup = Boolean(conversation?.isGroup);
   const isPeerOnline = !isGroup && (onlineMap[peer?.id] ?? peer?.isOnline);
@@ -328,10 +331,40 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       audioChunksRef.current = [];
+
+      // Real-time Web Audio API loudness analyzer for voice waveform bars
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const audioCtx = new AudioCtx();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.65;
+        source.connect(analyser);
+        audioCtxRef.current = audioCtx;
+
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        const sampleBars = () => {
+          analyser.getByteFrequencyData(freqData);
+          const next = Array.from({ length: 20 }, (_, i) => {
+            const val = freqData[i % freqData.length] || 0;
+            // Keep bars flat (~12%) when silent, scale up to 100% with voice loudness
+            return Math.max(12, Math.min(100, Math.round((val / 220) * 100)));
+          });
+          setWaveformBars(next);
+          rafRef.current = requestAnimationFrame(sampleBars);
+        };
+        rafRef.current = requestAnimationFrame(sampleBars);
+      }
+
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
       recorder.onstop = async () => {
+        cancelAnimationFrame(rafRef.current);
+        audioCtxRef.current?.close().catch(() => {});
+        audioCtxRef.current = null;
+        setWaveformBars(Array(20).fill(12));
         stream.getTracks().forEach((t) => t.stop());
         clearInterval(recordTimerRef.current);
         setRecording(false);
@@ -843,13 +876,29 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             onChange={sendMedia}
           />
           {recording ? (
-            <div className="h-11 rounded-full bg-rose-500/15 border border-rose-500/35 px-4 flex items-center justify-between text-xs text-rose-300">
-              <span>Recording voice... 0:{String(recordSeconds).padStart(2, '0')}</span>
-              <div className="flex items-center gap-2">
+            <div className="h-11 rounded-full bg-rose-500/15 border border-rose-500/35 px-3.5 flex items-center justify-between gap-2 text-xs text-rose-300">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-400 animate-pulse" />
+                <span className="font-mono text-[11px]">
+                  0:{String(recordSeconds).padStart(2, '0')}
+                </span>
+              </div>
+
+              <div className="flex-1 flex items-center justify-center gap-0.5 h-6 max-w-[180px]">
+                {waveformBars.map((heightPct, idx) => (
+                  <span
+                    key={idx}
+                    style={{ height: `${heightPct}%` }}
+                    className="w-1 rounded-full bg-[var(--butter)] transition-[height] duration-75"
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => stopRecording(false)}
-                  className="rounded-full px-2.5 py-1 hover:bg-rose-500/20 text-[11px]"
+                  className="rounded-full px-2 py-1 hover:bg-rose-500/20 text-[11px]"
                 >
                   Cancel
                 </button>
