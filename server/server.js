@@ -1,0 +1,58 @@
+import express from 'express';
+import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { Server } from 'socket.io';
+import { connectDB } from './config/db.js';
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export function createApp() {
+  const app = express();
+  const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+
+  app.use(cors({ origin: allowedOrigin, credentials: true }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, app: 'Chapsta', timestamp: new Date().toISOString() });
+  });
+
+  return app;
+}
+
+export function createServer() {
+  const app = createApp();
+  const server = http.createServer(app);
+  const io = new Server(server, {
+    cors: {
+      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+      credentials: true,
+    },
+  });
+
+  app.set('io', io);
+  return { app, server, io };
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  const PORT = process.env.PORT || 5000;
+  connectDB()
+    .then(() => {
+      const { server } = createServer();
+      server.listen(PORT, () => {
+        console.log(`Chapsta server running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start Chapsta server:', err);
+      process.exit(1);
+    });
+}
