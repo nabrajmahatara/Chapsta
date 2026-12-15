@@ -18,9 +18,9 @@ describe('New Features: Admin Verify, Bomb Effects, Themes, Block/Mute/Archive, 
   });
 
   it('supports admin-only verify & bomb, fonts/themes/cover, block/mute/archive, and group chats', async () => {
-    // 1. First user is automatically admin
+    // 1. Setup single Admin via /api/admin/setup; normal register is always 'user'
     const adminReg = await request(app)
-      .post('/api/auth/register')
+      .post('/api/admin/setup')
       .send({ username: 'owner_admin', email: 'owner@chapsta.app', password: 'password123' });
     const userReg = await request(app)
       .post('/api/auth/register')

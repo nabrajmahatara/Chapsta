@@ -26,14 +26,13 @@ router.post('/register', async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const isFirstUser = (await User.countDocuments()) === 0;
     const user = await User.create({
       username: normalizedUsername,
       email: normalizedEmail,
       passwordHash,
       displayName: (displayName || username).trim(),
-      role: isFirstUser ? 'admin' : 'user',
-      isVerified: isFirstUser,
+      role: 'user',
+      isVerified: false,
     });
 
     const token = signToken(user._id);
