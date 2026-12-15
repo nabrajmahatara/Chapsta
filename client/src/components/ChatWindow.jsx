@@ -208,17 +208,39 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
     e.preventDefault();
     if (!text.trim()) return;
     const content = text.trim();
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMsg = {
+      id: tempId,
+      conversationId: conversation.id,
+      sender: user.id,
+      type: 'text',
+      content,
+      mediaUrl: '',
+      mediaType: '',
+      disappearingMode: mode,
+      viewedBy: [],
+      reactions: [],
+      isPinned: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, optimisticMsg]);
     setText('');
     socket?.emit('typing:stop', { conversationId: conversation.id });
+
     try {
       const data = await apiFetch(`/messages/${conversation.id}`, {
         method: 'POST',
         body: JSON.stringify({ content, disappearingMode: mode }),
       });
-      setMessages((prev) =>
-        prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
-      );
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+        return withoutTemp.some((m) => m.id === data.message.id)
+          ? withoutTemp
+          : [...withoutTemp, data.message];
+      });
     } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       alert(err.message);
     }
   }

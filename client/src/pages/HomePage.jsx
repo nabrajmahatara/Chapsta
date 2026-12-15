@@ -149,6 +149,16 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
   }, [socket, user.id, activeConv?.id, conversations, connections]);
 
   async function openChat(peer) {
+    const existing = conversations.find(
+      (c) => !c.isGroup && c.participants?.some((p) => p.id === peer.id)
+    );
+    if (existing) {
+      setActiveConv(existing);
+      setActivePeer(peer);
+      setNav('chats');
+      return;
+    }
+
     try {
       const data = await apiFetch('/messages/conversations', {
         method: 'POST',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, MessageCircle, Search, UserCheck, UserPlus, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useSocket } from '../context/SocketContext';
@@ -10,12 +10,26 @@ export default function ExplorePanel({ onOpenChat }) {
   const [users, setUsers] = useState([]);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(false);
+  const debounceRef = useRef(null);
 
   async function loadData(q = query) {
+    const trimmed = q.trim();
+    if (!trimmed) {
+      setUsers([]);
+      try {
+        const rRes = await apiFetch('/follows/requests');
+        setRequests(rRes.requests || []);
+      } catch {
+        // ignore
+      }
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const [uRes, rRes] = await Promise.all([
-        apiFetch(`/users/search?q=${encodeURIComponent(q)}`),
+        apiFetch(`/users/search?q=${encodeURIComponent(trimmed)}`),
         apiFetch('/follows/requests'),
       ]);
       setUsers(uRes.users || []);
@@ -25,6 +39,12 @@ export default function ExplorePanel({ onOpenChat }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleQueryChange(val) {
+    setQuery(val);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => loadData(val), 180);
   }
 
   useEffect(() => {
@@ -72,10 +92,7 @@ export default function ExplorePanel({ onOpenChat }) {
         <input
           type="text"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            loadData(e.target.value);
-          }}
+          onChange={(e) => handleQueryChange(e.target.value)}
           placeholder="Search people by username..."
           className="w-full h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
         />
