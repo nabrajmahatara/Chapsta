@@ -1,47 +1,17 @@
 import { Router } from 'express';
 import Conversation from '../models/Conversation.js';
-import Message from '../models/Message.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 import { canInteract } from '../utils/followGate.js';
+import { compressImageFile } from '../utils/compressMedia.js';
+import {
+  addEphemeralMessage,
+  getEphemeralMessages,
+  markEphemeralViewed,
+  toggleEphemeralReaction,
+} from '../utils/ephemeralStore.js';
 
 const router = Router();
-
-const MODE_MS = {
-  '10s': 10 * 1000,
-  '1m': 60 * 1000,
-  '24h': 24 * 60 * 60 * 1000,
-};
-
-function computeInitialExpiresAt(mode) {
-  if (mode === 'after_view') {
-    // Safety cap of 24h even if never viewed, vanishes 5s after view
-    return new Date(Date.now() + MODE_MS['24h']);
-  }
-  return new Date(Date.now() + (MODE_MS[mode] || MODE_MS['24h']));
-}
-
-function serializeMessage(msg) {
-  return {
-    id: msg._id.toString(),
-    conversationId: msg.conversationId.toString(),
-    sender: msg.sender?._id ? msg.sender._id.toString() : msg.sender.toString(),
-    type: msg.type,
-    content: msg.content,
-    mediaUrl: msg.mediaUrl,
-    disappearingMode: msg.disappearingMode,
-    viewedBy: (msg.viewedBy || []).map((v) => ({
-      userId: v.userId.toString(),
-      viewedAt: v.viewedAt,
-    })),
-    reactions: (msg.reactions || []).map((r) => ({
-      userId: r.userId.toString(),
-      emoji: r.emoji,
-    })),
-    expiresAt: msg.expiresAt,
-    createdAt: msg.createdAt,
-  };
-}
 
 function serializeConversation(conv, selfId) {
   const sid = selfId.toString();
@@ -250,14 +220,8 @@ router.get('/:conversationId', protect, async (req, res) => {
       return res.status(404).json({ error: 'Conversation not found' });
     }
 
-    const now = new Date();
-    const messages = await Message.find({
-      conversationId: conv._id,
-      $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-    }).sort({ createdAt: 1 });
-
     res.json({
-      messages: messages.map(serializeMessage),
+      messages: getEphemeralMessages(conv._id),
       disappearingMode: conv.disappearingMode,
     });
   } catch {
@@ -285,27 +249,40 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
     const mode = req.body.disappearingMode || conv.disappearingMode;
     const type = req.file ? 'snap' : 'text';
     const content = (req.body.content || '').trim();
-    const mediaUrl = req.file ? `/uploads/${req.file.filename}` : '';
+
+    let mediaUrl = '';
+    let mediaType = '';
+    if (req.file) {
+      if (req.file.mimetype.startsWith('video/')) {
+        mediaType = 'video';
+        mediaUrl = `/uploads/${req.file.filename}`;
+      } else {
+        mediaType = 'image';
+        mediaUrl = await compressImageFile(req.file, { maxWidth: 1080, quality: 45 });
+      }
+    }
 
     if (!content && !mediaUrl) {
       return res.status(400).json({ error: 'Message content or media is required' });
     }
 
-    const msg = await Message.create({
-      conversationId: conv._id,
-      sender: req.user._id,
-      type,
-      content,
-      mediaUrl,
-      disappearingMode: mode,
-      expiresAt: computeInitialExpiresAt(mode),
-    });
+    const io = req.app.get('io');
+    const payload = addEphemeralMessage(
+      {
+        conversationId: conv._id,
+        sender: req.user._id,
+        type,
+        content,
+        mediaUrl,
+        mediaType,
+        disappearingMode: mode,
+      },
+      io
+    );
 
     conv.lastMessageAt = new Date();
     await conv.save();
 
-    const payload = serializeMessage(msg);
-    const io = req.app.get('io');
     if (io) {
       io.to(`conv:${conv._id.toString()}`).emit('message:new', payload);
       for (const participantId of conv.participants) {
@@ -321,49 +298,17 @@ router.post('/:conversationId', protect, upload.single('media'), async (req, res
 
 router.post('/:messageId/view', protect, async (req, res) => {
   try {
-    const msg = await Message.findById(req.params.messageId);
-    if (!msg) {
+    const io = req.app.get('io');
+    const result = markEphemeralViewed(
+      req.params.messageId,
+      req.user._id,
+      { immediate: Boolean(req.body?.immediate) },
+      io
+    );
+    if (!result) {
       return res.status(404).json({ error: 'Message already expired' });
     }
-
-    const selfId = req.user._id.toString();
-    const alreadyViewed = msg.viewedBy.some((v) => v.userId.toString() === selfId);
-    if (!alreadyViewed) {
-      msg.viewedBy.push({ userId: req.user._id, viewedAt: new Date() });
-    }
-
-    const io = req.app.get('io');
-    const convRoom = `conv:${msg.conversationId.toString()}`;
-
-    if (msg.disappearingMode === 'after_view' && msg.sender.toString() !== selfId) {
-      const ttlMs = req.body.immediate ? 0 : 4000;
-      msg.expiresAt = new Date(Date.now() + ttlMs);
-      await msg.save();
-
-      if (ttlMs === 0) {
-        await msg.deleteOne();
-        if (io) {
-          io.to(convRoom).emit('message:expired', { messageId: msg._id.toString() });
-        }
-        return res.json({ expired: true, messageId: msg._id.toString() });
-      }
-
-      setTimeout(async () => {
-        await Message.deleteOne({ _id: msg._id }).catch(() => {});
-        if (io) {
-          io.to(convRoom).emit('message:expired', { messageId: msg._id.toString() });
-        }
-      }, ttlMs);
-    } else {
-      await msg.save();
-    }
-
-    const payload = serializeMessage(msg);
-    if (io) {
-      io.to(convRoom).emit('message:updated', payload);
-    }
-
-    res.json({ message: payload });
+    res.json(result);
   } catch {
     res.status(500).json({ error: 'Failed to mark message viewed' });
   }
@@ -376,30 +321,11 @@ router.post('/:messageId/react', protect, async (req, res) => {
       return res.status(400).json({ error: 'Emoji is required' });
     }
 
-    const msg = await Message.findById(req.params.messageId);
-    if (!msg) {
+    const io = req.app.get('io');
+    const payload = toggleEphemeralReaction(req.params.messageId, req.user._id, emoji, io);
+    if (!payload) {
       return res.status(404).json({ error: 'Message not found or expired' });
     }
-
-    const selfId = req.user._id.toString();
-    const idx = msg.reactions.findIndex(
-      (r) => r.userId.toString() === selfId && r.emoji === emoji
-    );
-
-    if (idx >= 0) {
-      msg.reactions.splice(idx, 1);
-    } else {
-      msg.reactions.push({ userId: req.user._id, emoji });
-    }
-
-    await msg.save();
-    const payload = serializeMessage(msg);
-
-    const io = req.app.get('io');
-    if (io) {
-      io.to(`conv:${msg.conversationId.toString()}`).emit('message:updated', payload);
-    }
-
     res.json({ message: payload });
   } catch {
     res.status(500).json({ error: 'Failed to react to message' });

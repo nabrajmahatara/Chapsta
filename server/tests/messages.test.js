@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { connectDB, disconnectDB } from '../config/db.js';
 import { createApp } from '../server.js';
+import Message from '../models/Message.js';
+import { compactAndCompressText, decompressText } from '../utils/textCompact.js';
 
 describe('Phase 3: Ephemeral Chat, TTL & Emoji Reactions', () => {
   let app;
@@ -52,12 +54,19 @@ describe('Phase 3: Ephemeral Chat, TTL & Emoji Reactions', () => {
     assert.equal(convRes.status, 200);
     const convId = convRes.body.conversation.id;
 
-    // 4. Send disappearing (after_view) message
+    // 4. Send disappearing (after_view) message & verify ZERO DB storage
+    const longText = 'Chapsta ephemeral chat text! '.repeat(20);
+    const compacted = compactAndCompressText(longText);
+    assert.ok(compacted.startsWith('gz:'));
+    assert.ok(compacted.length < longText.length * 0.4);
+    assert.equal(decompressText(compacted), longText.trim());
+
     const msgRes = await request(app)
       .post(`/api/messages/${convId}`)
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ content: 'Secret snap text!', disappearingMode: 'after_view' });
+      .send({ content: longText, disappearingMode: 'after_view' });
     assert.equal(msgRes.status, 201);
+    assert.equal(await Message.countDocuments(), 0);
     const msgId = msgRes.body.message.id;
 
     // 5. Emoji reaction add & toggle off

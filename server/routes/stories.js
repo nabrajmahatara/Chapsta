@@ -3,6 +3,8 @@ import Story from '../models/Story.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 import { canInteract, getAcceptedConnectionIds } from '../utils/followGate.js';
+import { compressImageFile } from '../utils/compressMedia.js';
+import { deleteMediaNow, scheduleMediaDeletion } from '../utils/mediaCleanup.js';
 
 const router = Router();
 
@@ -48,12 +50,18 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
     }
 
     const mediaType = req.file.mimetype.startsWith('video/') ? 'video' : 'image';
+    const mediaUrl =
+      mediaType === 'image'
+        ? await compressImageFile(req.file, { maxWidth: 1080, quality: 45 })
+        : `/uploads/${req.file.filename}`;
+
     const story = await Story.create({
       author: req.user._id,
-      mediaUrl: `/uploads/${req.file.filename}`,
+      mediaUrl,
       mediaType,
       caption: (req.body.caption || '').trim(),
     });
+    scheduleMediaDeletion(story.mediaUrl, 24 * 60 * 60 * 1000);
     await story.populate('author', 'username displayName avatarUrl isOnline');
 
     const payload = serializeStory(story);
@@ -142,6 +150,7 @@ router.delete('/:storyId', protect, async (req, res) => {
     if (!story) {
       return res.status(404).json({ error: 'Story not found' });
     }
+    deleteMediaNow(story.mediaUrl);
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: 'Failed to delete story' });
