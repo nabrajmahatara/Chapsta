@@ -7,6 +7,15 @@ const ICE_SERVERS = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    ...(import.meta.env.VITE_TURN_URL
+      ? [
+          {
+            urls: import.meta.env.VITE_TURN_URL,
+            username: import.meta.env.VITE_TURN_USERNAME || '',
+            credential: import.meta.env.VITE_TURN_CREDENTIAL || '',
+          },
+        ]
+      : []),
   ],
 };
 
@@ -22,6 +31,7 @@ export function CallProvider({ children }) {
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [peerScreenSharing, setPeerScreenSharing] = useState(false);
   const [callError, setCallError] = useState('');
+  const [iceStatus, setIceStatus] = useState('new');
 
   const callStateRef = useRef('idle');
   const pcRef = useRef(null);
@@ -65,6 +75,7 @@ export function CallProvider({ children }) {
     setIsCameraOff(false);
     setIsScreenSharing(false);
     setPeerScreenSharing(false);
+    setIceStatus('new');
   }
 
   function createPeerConnection(targetUserId) {
@@ -97,19 +108,30 @@ export function CallProvider({ children }) {
       }
     };
 
+    pc.oniceconnectionstatechange = () => {
+      setIceStatus(pc.iceConnectionState);
+    };
+
     pcRef.current = pc;
     return pc;
   }
 
   async function acquireMedia(type) {
     setCallError('');
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: type === 'video',
-    });
+    let stream;
+    if (type === 'video') {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      } catch {
+        // Fallback to audio-only if device has no webcam or camera is busy
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }
     localStreamRef.current = stream;
     setLocalStream(stream);
-    setIsCameraOff(type !== 'video');
+    setIsCameraOff(stream.getVideoTracks().length === 0);
     return stream;
   }
 
@@ -344,6 +366,7 @@ export function CallProvider({ children }) {
         isCameraOff,
         isScreenSharing,
         peerScreenSharing,
+        iceStatus,
         callError,
         setCallError,
         startCall,

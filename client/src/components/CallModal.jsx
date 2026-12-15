@@ -22,6 +22,7 @@ export default function CallModal() {
     isCameraOff,
     isScreenSharing,
     peerScreenSharing,
+    iceStatus,
     callError,
     setCallError,
     acceptCall,
@@ -97,7 +98,12 @@ export default function CallModal() {
               <p className="text-xs text-[var(--text-secondary)]">
                 {callState === 'outgoing' && `Calling (${callType})...`}
                 {callState === 'incoming' && `Incoming ${callType} call`}
-                {callState === 'active' && 'Voice Connected'}
+                {callState === 'active' &&
+                  (iceStatus === 'failed'
+                    ? 'Connection blocked by NAT/firewall (needs TURN server)'
+                    : iceStatus === 'connected' || iceStatus === 'completed'
+                    ? 'Connected'
+                    : 'Connecting media...')}
               </p>
             </div>
           )}
