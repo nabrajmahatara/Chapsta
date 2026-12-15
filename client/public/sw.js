@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chapsta-shell-v4';
+const CACHE_NAME = 'chapsta-shell-v5';
 const SHELL_ASSETS = ['/', '/index.html'];
 
 self.addEventListener('install', (event) => {
@@ -28,15 +28,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first for HTML navigation, cache-first for static JS/CSS/icons so offline launch is instant
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('/index.html', clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok && request.url.startsWith(self.location.origin)) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html')))
+    caches.match(request).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((res) => {
+          if (res.ok && request.url.startsWith(self.location.origin)) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, clone)).catch(() => {});
+          }
+          return res;
+        })
+    )
   );
 });

@@ -2,10 +2,37 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { apiFetch, getToken, setToken } from '../api/client';
 
 const AuthContext = createContext(null);
+const USER_CACHE_KEY = 'chapsta_user';
+
+function getCachedUser() {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedUser(u) {
+  try {
+    if (u) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(u));
+    else localStorage.removeItem(USER_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUserState] = useState(getCachedUser);
+  const [loading, setLoading] = useState(() => Boolean(getToken()) && !getCachedUser());
+
+  function setUser(next) {
+    setUserState((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      setCachedUser(resolved);
+      return resolved;
+    });
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', user?.appTheme || 'midnight');
@@ -14,14 +41,26 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = getToken();
     if (!token) {
+      setCachedUser(null);
+      setUserState(null);
       setLoading(false);
       return;
     }
+
+    // If offline, stay signed in with cached user so Offline Bluetooth Chat works
+    if (!navigator.onLine) {
+      setLoading(false);
+      return;
+    }
+
     apiFetch('/auth/me')
       .then((data) => setUser(data.user))
-      .catch(() => {
-        setToken(null);
-        setUser(null);
+      .catch((err) => {
+        // Only log out on explicit 401/invalid token, never on offline network errors
+        if (err.message?.includes('401') || err.message?.toLowerCase().includes('token')) {
+          setToken(null);
+          setUser(null);
+        }
       })
       .finally(() => setLoading(false));
   }, []);
