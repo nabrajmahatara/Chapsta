@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BadgeCheck, Bomb, Shield, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BadgeCheck, Bomb, Search, Shield, Sparkles, Users, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { VerifiedBadge, getFontClass } from '../utils/themes';
 
@@ -12,14 +12,29 @@ const EFFECTS = [
 ];
 
 export default function AdminModal({ onClose }) {
+  const [stats, setStats] = useState({ totalUsers: 0, verifiedUsers: 0, onlineUsers: 0 });
+  const [query, setQuery] = useState('');
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
+  const debounceRef = useRef(null);
 
-  async function loadUsers() {
+  useEffect(() => {
+    apiFetch('/admin/stats')
+      .then((d) => setStats(d))
+      .catch((err) => setStatusMsg(err.message));
+  }, []);
+
+  async function searchUsers(q) {
+    const trimmed = q.trim();
+    if (!trimmed) {
+      setUsers([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const data = await apiFetch('/admin/users');
+      const data = await apiFetch(`/admin/users?q=${encodeURIComponent(trimmed)}`);
       setUsers(data.users || []);
     } catch (err) {
       setStatusMsg(err.message);
@@ -28,9 +43,11 @@ export default function AdminModal({ onClose }) {
     }
   }
 
-  useEffect(() => {
-    loadUsers();
-  }, []);
+  function handleQueryChange(val) {
+    setQuery(val);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => searchUsers(val), 180);
+  }
 
   async function toggleVerify(u) {
     try {
@@ -39,6 +56,7 @@ export default function AdminModal({ onClose }) {
         body: JSON.stringify({ isVerified: !u.isVerified }),
       });
       setUsers((prev) => prev.map((row) => (row.id === u.id ? data.user : row)));
+      apiFetch('/admin/stats').then((d) => setStats(d)).catch(() => {});
     } catch (err) {
       alert(err.message);
     }
@@ -93,6 +111,29 @@ export default function AdminModal({ onClose }) {
           </button>
         </div>
 
+        {/* Total Users Summary (no username directory exposed) */}
+        <div className="grid grid-cols-3 gap-2.5 px-5 py-3.5 border-b border-[var(--line-card)] bg-[var(--bg-card)]">
+          <div className="rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] p-3">
+            <p className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-[var(--wash-blue)]" />
+              {stats.totalUsers.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">Total Users</p>
+          </div>
+          <div className="rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] p-3">
+            <p className="text-lg font-bold text-sky-400">
+              {stats.verifiedUsers.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">Verified</p>
+          </div>
+          <div className="rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] p-3">
+            <p className="text-lg font-bold text-emerald-400">
+              {stats.onlineUsers.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">Online Now</p>
+          </div>
+        </div>
+
         <div className="px-5 py-3 border-b border-[var(--line-card)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-card)]">
           <span className="text-xs text-[var(--text-secondary)]">Broadcast effect:</span>
           <div className="flex flex-wrap gap-1.5">
@@ -114,9 +155,20 @@ export default function AdminModal({ onClose }) {
           </div>
         )}
 
-        <div className="p-4 space-y-2 overflow-y-auto">
+        <div className="p-4 space-y-3 overflow-y-auto">
+          <div className="relative">
+            <Search className="h-4 w-4 text-[var(--text-secondary)] absolute left-3 top-3" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => handleQueryChange(e.target.value)}
+              placeholder="Search a specific username to verify, bomb, or boost..."
+              className="w-full h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--line-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--wash-blue)]"
+            />
+          </div>
+
           {loading ? (
-            <p className="text-xs text-[var(--text-secondary)] text-center py-6">Loading users...</p>
+            <p className="text-xs text-[var(--text-secondary)] text-center py-4">Searching...</p>
           ) : (
             users.map((u) => (
               <div

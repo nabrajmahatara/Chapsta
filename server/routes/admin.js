@@ -13,12 +13,34 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-router.get('/users', protect, requireAdmin, async (_req, res) => {
+router.get('/stats', protect, requireAdmin, async (_req, res) => {
   try {
-    const users = await User.find({}).sort({ createdAt: 1 });
+    const [totalUsers, verifiedUsers, onlineUsers] = await Promise.all([
+      User.countDocuments({}),
+      User.countDocuments({ isVerified: true }),
+      User.countDocuments({ isOnline: true }),
+    ]);
+    res.json({ totalUsers, verifiedUsers, onlineUsers });
+  } catch {
+    res.status(500).json({ error: 'Failed to load admin stats' });
+  }
+});
+
+router.get('/users', protect, requireAdmin, async (req, res) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) {
+      return res.json({ users: [] });
+    }
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const users = await User.find({
+      $or: [{ username: regex }, { displayName: regex }],
+    })
+      .limit(15)
+      .sort({ createdAt: 1 });
     res.json({ users: users.map((u) => u.toSafeJSON()) });
   } catch {
-    res.status(500).json({ error: 'Failed to load users' });
+    res.status(500).json({ error: 'Failed to search users' });
   }
 });
 
