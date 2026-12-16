@@ -156,3 +156,10 @@ innap/
 6. **Miller's Law:** Max 3–5 grouped items per section with clear hairline dividers.
 7. **Goal-Gradient Effect:** Clear onboarding/status cues (e.g., confirmed connection count, follow-request progress, disappearing timer badge).
 8. **Aesthetic-Usability & Peak-End Rule:** Calm Line & Wash typography + memorable, delightful animations on Admin Bomb / Confetti / Hearts / Snap reveal.
+
+---
+
+## 7. Recent Feature Milestones (Phase 17)
+- **Discord-style Avatar Decorations (22 styles):** `shy`, `boss_bear`, `cat_ears`, `dark_roses`, `industrial_bloom`, `crown`, `halo`, `devil_horns`, `sakura`, `cyber_ring`, `butter_glow`, `lightning`, `butterfly`, `frost`, `flame`, `galaxy`, `prism`, `leaf`, `headphones`, `wizard`, `hearts`, `glitch_frame` rendered via `DecoratedAvatar.jsx` across profile cards, chat headers, message rows, sidebars, and search results.
+- **Profile Effects (20 styles):** `dark_roses`, `industrial_bloom`, `sakura_fall`, `starfield`, `aurora_wave`, `butter_shimmer`, `rain`, `snow`, `ember_rise`, `matrix_rain`, `lightning_storm`, `cyber_grid`, `fireflies`, `prism_beam`, `hearts_float`, `smoke_mist`, `confetti_burst`, `eclipse_ring`, `petal_drift`, `neon_scan` rendered via `ProfileEffectOverlay.jsx` in `UserProfileCard` and live-previewed in `ProfileModal`.
+- **Persistence:** `avatarDecoration` and `profileEffect` stored on `User` model, returned in `toSafeJSON()` & message participant populations, and editable via `PATCH /api/users/me`.

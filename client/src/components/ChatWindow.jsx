@@ -33,6 +33,7 @@ import {
   getFontClass,
 } from '../utils/themes';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
+import DecoratedAvatar from './DecoratedAvatar';
 import { hasPermissionConsent } from '../utils/permissions';
 import UserProfileCard from './UserProfileCard';
 import PermissionModal from './PermissionModal';
@@ -433,22 +434,19 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
             onClick={() => !isGroup && peer && setProfileCardUser(peer)}
             className={`flex items-center gap-2.5 min-w-0 ${!isGroup ? 'cursor-pointer hover:opacity-90' : ''}`}
           >
-            <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
-              {isGroup ? (
+            {isGroup ? (
+              <div className="relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
                 <Users className="h-4 w-4 text-slate-950" />
-              ) : peer?.avatarUrl ? (
-                <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
-              ) : (
-                (peer?.displayName || peer?.username || '?')[0].toUpperCase()
-              )}
-              {!isGroup && (
-                <span
-                  className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-rail)] ${
-                    isPeerOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                  }`}
-                />
-              )}
-            </div>
+              </div>
+            ) : (
+              <DecoratedAvatar
+                user={peer}
+                sizeClass="h-8 w-8"
+                textClass="text-xs"
+                showOnline
+                isOnline={isPeerOnline}
+              />
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-1">
                 <p
@@ -632,17 +630,15 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                 msg.isPinned ? 'border-l-2 border-[var(--butter)] bg-[var(--bg-card)]/50' : ''
               }`}
             >
-              <button
-                type="button"
-                onClick={() => setProfileCardUser(sender)}
-                className="shrink-0 mt-0.5 h-9 w-9 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950 hover:ring-2 hover:ring-[var(--butter)] transition"
-              >
-                {sender.avatarUrl ? (
-                  <img src={resolveMediaUrl(sender.avatarUrl)} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  (sender.displayName || sender.username || '?')[0].toUpperCase()
-                )}
-              </button>
+              <div className="shrink-0 mt-0.5">
+                <DecoratedAvatar
+                  user={sender}
+                  sizeClass="h-9 w-9"
+                  textClass="text-xs"
+                  onClick={() => setProfileCardUser(sender)}
+                  ringClass="hover:ring-2 hover:ring-[var(--butter)] transition"
+                />
+              </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">

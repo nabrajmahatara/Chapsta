@@ -36,7 +36,7 @@ router.get('/conversations', protect, async (req, res) => {
     const convs = await Conversation.find({ participants: req.user._id })
       .populate(
         'participants',
-        'username displayName avatarUrl coverUrl coverText usernameFont isVerified role bio isOnline lastSeen'
+        'username displayName avatarUrl coverUrl coverText usernameFont appTheme avatarDecoration profileEffect isVerified role bio isOnline lastSeen'
       )
       .sort({ lastMessageAt: -1 });
 
@@ -76,7 +76,7 @@ router.post('/conversations', protect, async (req, res) => {
       });
       await conv.populate(
         'participants',
-        'username displayName avatarUrl coverUrl coverText usernameFont isVerified role bio isOnline lastSeen'
+        'username displayName avatarUrl coverUrl coverText usernameFont appTheme avatarDecoration profileEffect isVerified role bio isOnline lastSeen'
       );
     }
 

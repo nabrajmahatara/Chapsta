@@ -33,6 +33,7 @@ import AdminModal from '../components/AdminModal';
 import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
 import UserProfileCard from '../components/UserProfileCard';
+import DecoratedAvatar from '../components/DecoratedAvatar';
 import AppToast from '../components/AppToast';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { sendSystemNotification } from '../utils/notify';
@@ -426,15 +427,13 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
-                            {conv.isGroup ? (
+                          {conv.isGroup ? (
+                            <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden">
                               <Users className="h-4 w-4 text-slate-950" />
-                            ) : peer?.avatarUrl ? (
-                              <img src={resolveMediaUrl(peer.avatarUrl)} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              (peer?.displayName || peer?.username || '?')[0].toUpperCase()
-                            )}
-                          </div>
+                            </div>
+                          ) : (
+                            <DecoratedAvatar user={peer} sizeClass="h-9 w-9" textClass="text-xs" />
+                          )}
                           <div className="min-w-0">
                             <div className="flex items-center gap-1">
                               <p
@@ -486,31 +485,63 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                           {(() => {
                             const userStory = stories.find((s) => s.author?.id === c.id);
                             return (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (avatarLongPressedRef.current) return;
-                                  if (userStory) {
-                                    setExternalStory(userStory);
-                                  } else if (c.avatarUrl && onOpenMedia) {
-                                    onOpenMedia({
-                                      url: resolveMediaUrl(c.avatarUrl),
-                                      type: 'image',
-                                      id: `avatar-${c.id}`,
-                                      title: `${c.displayName || c.username} — Profile Picture`,
-                                      downloadable: false,
-                                    });
-                                  } else {
-                                    setProfileCardUser(c);
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="shrink-0"
+                              >
+                                <DecoratedAvatar
+                                  user={c}
+                                  sizeClass="h-8 w-8"
+                                  textClass="text-xs"
+                                  showOnline
+                                  isOnline={isOnline}
+                                  ringClass={userStory ? 'ring-2 ring-[var(--butter)]' : ''}
+                                  title={
+                                    userStory
+                                      ? 'Click for story · Long press for profile picture'
+                                      : 'Click for profile picture'
                                   }
-                                }}
-                                onPointerDown={(e) => {
-                                  e.stopPropagation();
-                                  avatarLongPressedRef.current = false;
-                                  clearTimeout(avatarPressRef.current);
-                                  avatarPressRef.current = setTimeout(() => {
-                                    avatarLongPressedRef.current = true;
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (avatarLongPressedRef.current) return;
+                                    if (userStory) {
+                                      setExternalStory(userStory);
+                                    } else if (c.avatarUrl && onOpenMedia) {
+                                      onOpenMedia({
+                                        url: resolveMediaUrl(c.avatarUrl),
+                                        type: 'image',
+                                        id: `avatar-${c.id}`,
+                                        title: `${c.displayName || c.username} — Profile Picture`,
+                                        downloadable: false,
+                                      });
+                                    } else {
+                                      setProfileCardUser(c);
+                                    }
+                                  }}
+                                  onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    avatarLongPressedRef.current = false;
+                                    clearTimeout(avatarPressRef.current);
+                                    avatarPressRef.current = setTimeout(() => {
+                                      avatarLongPressedRef.current = true;
+                                      if (c.avatarUrl && onOpenMedia) {
+                                        onOpenMedia({
+                                          url: resolveMediaUrl(c.avatarUrl),
+                                          type: 'image',
+                                          id: `avatar-${c.id}`,
+                                          title: `${c.displayName || c.username} — Profile Picture`,
+                                          downloadable: false,
+                                        });
+                                      } else {
+                                        setProfileCardUser(c);
+                                      }
+                                    }, 480);
+                                  }}
+                                  onPointerUp={() => clearTimeout(avatarPressRef.current)}
+                                  onPointerLeave={() => clearTimeout(avatarPressRef.current)}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
                                     if (c.avatarUrl && onOpenMedia) {
                                       onOpenMedia({
                                         url: resolveMediaUrl(c.avatarUrl),
@@ -522,49 +553,9 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
                                     } else {
                                       setProfileCardUser(c);
                                     }
-                                  }, 480);
-                                }}
-                                onPointerUp={() => clearTimeout(avatarPressRef.current)}
-                                onPointerLeave={() => clearTimeout(avatarPressRef.current)}
-                                onContextMenu={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  if (c.avatarUrl && onOpenMedia) {
-                                    onOpenMedia({
-                                      url: resolveMediaUrl(c.avatarUrl),
-                                      type: 'image',
-                                      id: `avatar-${c.id}`,
-                                      title: `${c.displayName || c.username} — Profile Picture`,
-                                      downloadable: false,
-                                    });
-                                  } else {
-                                    setProfileCardUser(c);
-                                  }
-                                }}
-                                title={
-                                  userStory
-                                    ? 'Click for story · Long press for profile picture'
-                                    : 'Click for profile picture'
-                                }
-                                className={`relative h-8 w-8 shrink-0 rounded-full bg-[var(--wash-blue)] flex items-center justify-center text-xs font-bold text-slate-950 overflow-hidden ${
-                                  userStory ? 'ring-2 ring-[var(--butter)]' : ''
-                                }`}
-                              >
-                                {c.avatarUrl ? (
-                                  <img
-                                    src={resolveMediaUrl(c.avatarUrl)}
-                                    alt=""
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  (c.displayName || c.username)[0].toUpperCase()
-                                )}
-                                <span
-                                  className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-card)] ${
-                                    isOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                                  }`}
+                                  }}
                                 />
-                              </button>
+                              </div>
                             );
                           })()}
                           <div className="min-w-0">

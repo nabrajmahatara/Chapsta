@@ -4,6 +4,8 @@ import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
+import DecoratedAvatar from './DecoratedAvatar';
+import ProfileEffectOverlay from './ProfileEffectOverlay';
 
 export default function UserProfileCard({
   targetUser,
@@ -93,8 +95,9 @@ export default function UserProfileCard({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] ring-1 ring-white/5 bg-[var(--bg-popup)] text-[var(--text-primary)] shadow-2xl max-h-[90dvh] overflow-y-auto"
+        className="relative w-full max-w-sm rounded-xl border border-[var(--line-popup)] ring-1 ring-white/5 bg-[var(--bg-popup)] text-[var(--text-primary)] shadow-2xl max-h-[90dvh] overflow-y-auto"
       >
+        <ProfileEffectOverlay effect={targetUser.profileEffect} />
         <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-popup)]">
           {targetUser.coverUrl ? (
             <img
@@ -126,41 +129,35 @@ export default function UserProfileCard({
           )}
           <button
             onClick={onClose}
-            className="absolute top-2.5 right-2.5 rounded-lg border border-white/15 bg-black/65 p-1.5 text-white hover:bg-black/85 transition"
+            className="absolute top-2.5 right-2.5 z-20 rounded-lg border border-white/15 bg-black/65 p-1.5 text-white hover:bg-black/85 transition"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="px-5 pb-5">
+        <div className="relative z-10 px-5 pb-5">
           <div className="relative z-10 -mt-10 mb-3 inline-block">
-            <div className="h-20 w-20 rounded-full border-4 border-[var(--bg-popup)] ring-1 ring-[var(--line-popup)] bg-[var(--bg-card)] overflow-hidden flex items-center justify-center text-xl font-bold text-[var(--text-primary)] shadow-lg">
-              {targetUser.avatarUrl ? (
-                <img
-                  src={resolveMediaUrl(targetUser.avatarUrl)}
-                  alt=""
-                  draggable={false}
-                  onContextMenu={(e) => e.preventDefault()}
-                  onClick={() => {
-                    onClose();
-                    onOpenMedia?.({
-                      url: resolveMediaUrl(targetUser.avatarUrl),
-                      type: 'image',
-                      id: `avatar-${targetUser.id}`,
-                      title: `${targetUser.displayName || targetUser.username} — Avatar`,
-                      downloadable: isSelf,
-                    });
-                  }}
-                  className="h-full w-full object-cover object-center cursor-pointer select-none"
-                />
-              ) : (
-                (targetUser.displayName || targetUser.username || '?')[0].toUpperCase()
-              )}
-            </div>
-            <span
-              className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-[var(--bg-popup)] ${
-                targetUser.isOnline ? 'bg-emerald-400' : 'bg-slate-500'
-              }`}
+            <DecoratedAvatar
+              user={targetUser}
+              sizeClass="h-20 w-20"
+              textClass="text-xl"
+              ringClass="border-4 border-[var(--bg-popup)] ring-1 ring-[var(--line-popup)] shadow-lg"
+              showOnline
+              isOnline={targetUser.isOnline}
+              onClick={
+                targetUser.avatarUrl
+                  ? () => {
+                      onClose();
+                      onOpenMedia?.({
+                        url: resolveMediaUrl(targetUser.avatarUrl),
+                        type: 'image',
+                        id: `avatar-${targetUser.id}`,
+                        title: `${targetUser.displayName || targetUser.username} — Avatar`,
+                        downloadable: isSelf,
+                      });
+                    }
+                  : undefined
+              }
             />
           </div>
 

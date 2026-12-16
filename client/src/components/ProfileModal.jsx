@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Camera, FileText, Image as ImageIcon, Lock, Palette, ShieldCheck, Type, X } from 'lucide-react';
+import { Camera, FileText, Image as ImageIcon, Lock, Palette, ShieldCheck, Sparkles, Type, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { compressImageBeforeUpload } from '../utils/compress';
+import { AVATAR_DECORATIONS, PROFILE_EFFECTS } from '../utils/decorations';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
+import DecoratedAvatar from './DecoratedAvatar';
+import ProfileEffectOverlay from './ProfileEffectOverlay';
 
 export default function ProfileModal({ onClose, onOpenLegal }) {
   const { user, setUser } = useAuth();
@@ -12,6 +15,8 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   const [coverText, setCoverText] = useState(user.coverText || '');
   const [usernameFont, setUsernameFont] = useState(user.usernameFont || 'default');
   const [appTheme, setAppTheme] = useState(user.appTheme || 'midnight');
+  const [avatarDecoration, setAvatarDecoration] = useState(user.avatarDecoration || 'none');
+  const [profileEffect, setProfileEffect] = useState(user.profileEffect || 'none');
   const [hideFollowLists, setHideFollowLists] = useState(Boolean(user.hideFollowLists));
   const [stats, setStats] = useState({ followersCount: 0, followingCount: 0 });
   const [avatarFile, setAvatarFile] = useState(null);
@@ -34,6 +39,8 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
       fd.append('coverText', coverText);
       fd.append('usernameFont', usernameFont);
       fd.append('appTheme', appTheme);
+      fd.append('avatarDecoration', avatarDecoration);
+      fd.append('profileEffect', profileEffect);
       fd.append('hideFollowLists', String(hideFollowLists));
       if (avatarFile) {
         fd.append('avatar', await compressImageBeforeUpload(avatarFile, { maxWidth: 640, quality: 0.82 }));
@@ -89,11 +96,12 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
               <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/20" />
             )}
             {coverText && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-4 text-center">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-4 text-center z-10">
                 <span className="text-sm font-bold text-white drop-shadow">{coverText}</span>
               </div>
             )}
-            <label className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/65 hover:bg-black/85 px-2.5 py-1 text-[11px] flex items-center gap-1 text-white">
+            <ProfileEffectOverlay effect={profileEffect} />
+            <label className="absolute top-2 right-2 z-20 cursor-pointer rounded-full bg-black/65 hover:bg-black/85 px-2.5 py-1 text-[11px] flex items-center gap-1 text-white">
               <ImageIcon className="h-3 w-3" /> Cover (GIF/PNG/JPG)
               <input
                 type="file"
@@ -106,21 +114,17 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
 
           <div className="flex items-center gap-4">
             <label className="relative cursor-pointer group">
-              <div className="h-16 w-16 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950 border border-[var(--line-card)]">
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="Avatar"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  (displayName || user.username)[0].toUpperCase()
-                )}
-              </div>
-              <div className="absolute bottom-0 right-0 rounded-full bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1">
+              <DecoratedAvatar
+                user={{
+                  ...user,
+                  displayName: displayName || user.username,
+                  avatarUrl: avatarFile ? avatarPreview : user.avatarUrl,
+                  avatarDecoration,
+                }}
+                sizeClass="h-16 w-16"
+                textClass="text-xl"
+              />
+              <div className="absolute bottom-0 right-0 z-20 rounded-full bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1">
                 <Camera className="h-3 w-3 text-[var(--text-primary)]" />
               </div>
               <input
@@ -220,6 +224,68 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+              <Sparkles className="h-3 w-3 text-[var(--butter)]" /> Avatar Decoration ({AVATAR_DECORATIONS.length - 1} styles)
+            </label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-1">
+              {AVATAR_DECORATIONS.map((dec) => {
+                const active = avatarDecoration === dec.id;
+                return (
+                  <button
+                    key={dec.id}
+                    type="button"
+                    onClick={() => setAvatarDecoration(dec.id)}
+                    className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] text-left transition ${
+                      active
+                        ? 'border-[var(--butter)] bg-[var(--butter)]/15 text-[var(--text-primary)] font-semibold'
+                        : 'border-[var(--line-card)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/20"
+                      style={{
+                        background: `linear-gradient(135deg, ${dec.colors[0]}, ${dec.colors[1] || dec.colors[0]})`,
+                      }}
+                    />
+                    <span className="truncate">{dec.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+              <Sparkles className="h-3 w-3 text-[var(--wash-blue)]" /> Profile Effect ({PROFILE_EFFECTS.length - 1} styles)
+            </label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-1">
+              {PROFILE_EFFECTS.map((eff) => {
+                const active = profileEffect === eff.id;
+                return (
+                  <button
+                    key={eff.id}
+                    type="button"
+                    onClick={() => setProfileEffect(eff.id)}
+                    className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] text-left transition ${
+                      active
+                        ? 'border-[var(--wash-blue)] bg-[var(--wash-blue)]/15 text-[var(--text-primary)] font-semibold'
+                        : 'border-[var(--line-card)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/20"
+                      style={{
+                        background: `linear-gradient(135deg, ${eff.colors[0]}, ${eff.colors[1] || eff.colors[0]})`,
+                      }}
+                    />
+                    <span className="truncate">{eff.name}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

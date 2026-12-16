@@ -74,6 +74,14 @@ const userSchema = new mongoose.Schema(
       ],
       default: 'midnight',
     },
+    avatarDecoration: {
+      type: String,
+      default: 'none',
+    },
+    profileEffect: {
+      type: String,
+      default: 'none',
+    },
     role: {
       type: String,
       enum: ['user', 'admin'],
@@ -151,6 +159,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     coverText: this.coverText,
     usernameFont: this.usernameFont,
     appTheme: this.appTheme,
+    avatarDecoration: this.avatarDecoration || 'none',
+    profileEffect: this.profileEffect || 'none',
     role: this.role,
     isVerified: this.isVerified,
     blockedUsers: (this.blockedUsers || []).map((id) => id.toString()),

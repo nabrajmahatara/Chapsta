@@ -4,6 +4,7 @@ import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { VerifiedBadge, getFontClass } from '../utils/themes';
 import UserProfileCard from './UserProfileCard';
+import DecoratedAvatar from './DecoratedAvatar';
 
 export default function ExplorePanel({ onOpenChat }) {
   const { socket } = useSocket();
@@ -146,19 +147,7 @@ export default function ExplorePanel({ onOpenChat }) {
             className="flex items-center justify-between rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] hover:bg-[var(--bg-elevated)] p-2.5 cursor-pointer transition"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950">
-                {u.avatarUrl ? (
-                  <img
-                    src={resolveMediaUrl(u.avatarUrl)}
-                    alt=""
-                    draggable={false}
-                    onContextMenu={(e) => e.preventDefault()}
-                    className="h-full w-full object-cover select-none"
-                  />
-                ) : (
-                  (u.displayName || u.username)[0].toUpperCase()
-                )}
-              </div>
+              <DecoratedAvatar user={u} sizeClass="h-9 w-9" textClass="text-xs" />
               <div className="min-w-0">
                 <div className="flex items-center gap-1">
                   <p className={`text-xs font-semibold truncate ${getFontClass(u.usernameFont)}`}>

@@ -78,13 +78,24 @@ router.patch(
   ]),
   async (req, res) => {
     try {
-      const { displayName, bio, isPrivate, hideFollowLists, coverText, usernameFont, appTheme } =
-        req.body;
+      const {
+        displayName,
+        bio,
+        isPrivate,
+        hideFollowLists,
+        coverText,
+        usernameFont,
+        appTheme,
+        avatarDecoration,
+        profileEffect,
+      } = req.body;
       if (displayName !== undefined) req.user.displayName = displayName.trim();
       if (bio !== undefined) req.user.bio = bio.trim();
       if (coverText !== undefined) req.user.coverText = coverText.trim();
       if (usernameFont !== undefined) req.user.usernameFont = usernameFont;
       if (appTheme !== undefined) req.user.appTheme = appTheme;
+      if (avatarDecoration !== undefined) req.user.avatarDecoration = avatarDecoration;
+      if (profileEffect !== undefined) req.user.profileEffect = profileEffect;
       if (isPrivate !== undefined) {
         req.user.isPrivate = isPrivate === true || isPrivate === 'true';
       }
