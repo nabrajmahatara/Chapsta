@@ -644,43 +644,14 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
               onOpenMedia={onOpenMedia}
             />
           ) : (
-            <div className="h-full flex flex-col items-center justify-center p-6">
-              <div className="w-full max-w-md rounded-2xl border border-[var(--line-card)] bg-[var(--bg-card)] p-6 space-y-4">
-                <div className="flex items-center gap-3 pb-3 border-b border-[var(--line-subtle)]">
-                  <div className="h-10 w-10 rounded-xl bg-[var(--butter)] flex items-center justify-center">
-                    <Flame className="h-5 w-5 text-[var(--butter-text)]" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-semibold">Welcome to Chapsta</h2>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Start in 3 quick steps (Goal-Gradient)
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  <button
-                    onClick={() => setShowProfile(true)}
-                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
-                  >
-                    <span>1. Customize Avatar, GIF Cover &amp; Font</span>
-                    <CheckCircle2 className="h-4 w-4 text-[var(--butter)]" />
-                  </button>
-                  <button
-                    onClick={() => setNav('explore')}
-                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
-                  >
-                    <span>2. Follow &amp; Confirm Friends</span>
-                    <Compass className="h-4 w-4 text-[var(--wash-blue)]" />
-                  </button>
-                  <button
-                    onClick={() => setShowCreateGroup(true)}
-                    className="w-full flex items-center justify-between rounded-xl border border-[var(--line-card)] bg-[var(--bg-elevated)] px-3.5 py-2.5 hover:border-[var(--wash-blue)] transition"
-                  >
-                    <span>3. Open a Disappearing Chat or Call</span>
-                    <MessageSquare className="h-4 w-4 text-[var(--text-secondary)]" />
-                  </button>
-                </div>
+            <div className="h-full flex flex-col items-center justify-center p-6 text-center">
+              <div className="max-w-xs space-y-2">
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  No conversation selected
+                </p>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Choose a confirmed friend from the sidebar or search by username to start chatting.
+                </p>
               </div>
             </div>
           )}

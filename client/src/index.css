@@ -2,19 +2,19 @@
 
 :root,
 [data-theme="midnight"] {
-  --bg-canvas: #090d16;
-  --bg-rail: #0e1422;
-  --bg-card: #141c2f;
-  --bg-elevated: #1a253d;
-  --bg-popup: #202e4a;
-  --line-subtle: #1c263b;
-  --line-card: #24314d;
-  --line-popup: #384c73;
+  --bg-canvas: #0a0d12;
+  --bg-rail: #0f141d;
+  --bg-card: #141a26;
+  --bg-elevated: #1b2333;
+  --bg-popup: #212b3f;
+  --line-subtle: #1c2433;
+  --line-card: #263147;
+  --line-popup: #364663;
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --wash-blue: #5b9bf8;
-  --butter: #f2dc8c;
-  --butter-text: #090d16;
+  --text-secondary: #8b9bb4;
+  --wash-blue: #6ea8fe;
+  --butter: #ede0a6;
+  --butter-text: #0a0d12;
 }
 
 [data-theme="neon"] {
@@ -171,8 +171,7 @@
 }
 
 .wash-glow {
-  background-image: radial-gradient(circle at 18% 0%, rgba(91, 155, 248, 0.05), transparent 42%),
-    radial-gradient(circle at 85% 100%, rgba(242, 220, 140, 0.04), transparent 42%);
+  background-color: var(--bg-canvas);
 }
 
 @keyframes chapstaLogoIn {
