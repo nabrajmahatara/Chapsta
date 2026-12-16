@@ -4,6 +4,7 @@ import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
+import { isVideoMediaUrl } from '../utils/compress';
 import DecoratedAvatar from './DecoratedAvatar';
 import ProfileEffectOverlay from './ProfileEffectOverlay';
 
@@ -100,23 +101,46 @@ export default function UserProfileCard({
         <ProfileEffectOverlay effect={targetUser.profileEffect} />
         <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-popup)]">
           {targetUser.coverUrl ? (
-            <img
-              src={resolveMediaUrl(targetUser.coverUrl)}
-              alt="Cover"
-              draggable={false}
-              onContextMenu={(e) => e.preventDefault()}
-              onClick={() => {
-                onClose();
-                onOpenMedia?.({
-                  url: resolveMediaUrl(targetUser.coverUrl),
-                  type: 'image',
-                  id: `cover-${targetUser.id}`,
-                  title: `${targetUser.displayName || targetUser.username} — Cover`,
-                  downloadable: isSelf,
-                });
-              }}
-              className="h-full w-full object-cover object-center cursor-pointer select-none"
-            />
+            isVideoMediaUrl(targetUser.coverUrl) ? (
+              <video
+                src={resolveMediaUrl(targetUser.coverUrl)}
+                autoPlay
+                loop
+                muted
+                playsInline
+                disablePictureInPicture
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={() => {
+                  onClose();
+                  onOpenMedia?.({
+                    url: resolveMediaUrl(targetUser.coverUrl),
+                    type: 'video',
+                    id: `cover-${targetUser.id}`,
+                    title: `${targetUser.displayName || targetUser.username} — Video Banner`,
+                    downloadable: isSelf,
+                  });
+                }}
+                className="h-full w-full object-cover object-center cursor-pointer select-none"
+              />
+            ) : (
+              <img
+                src={resolveMediaUrl(targetUser.coverUrl)}
+                alt="Cover"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={() => {
+                  onClose();
+                  onOpenMedia?.({
+                    url: resolveMediaUrl(targetUser.coverUrl),
+                    type: 'image',
+                    id: `cover-${targetUser.id}`,
+                    title: `${targetUser.displayName || targetUser.username} — Cover`,
+                    downloadable: isSelf,
+                  });
+                }}
+                className="h-full w-full object-cover object-center cursor-pointer select-none"
+              />
+            )
           ) : (
             <div className="h-full w-full bg-[var(--bg-elevated)]" />
           )}

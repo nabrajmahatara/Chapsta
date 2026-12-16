@@ -3,7 +3,7 @@ import User from '../models/User.js';
 import Follow from '../models/Follow.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
-import { compressImageToDataUri } from '../utils/compressMedia.js';
+import { compressCoverToDataUri, compressImageToDataUri } from '../utils/compressMedia.js';
 
 const router = Router();
 
@@ -109,9 +109,10 @@ router.patch(
         });
       }
       if (req.files?.cover?.[0]) {
-        req.user.coverUrl = await compressImageToDataUri(req.files.cover[0], {
+        req.user.coverUrl = await compressCoverToDataUri(req.files.cover[0], {
           maxWidth: 1440,
           quality: 82,
+          maxVideoBytes: 4 * 1024 * 1024,
         });
       }
 

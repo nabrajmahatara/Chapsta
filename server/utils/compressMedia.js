@@ -86,3 +86,25 @@ export async function compressImageToDataUri(file, { maxWidth = 1440, quality = 
     await fs.unlink(inputPath).catch(() => {});
   }
 }
+
+/**
+ * Stores a profile cover (image, animated GIF, or compressed TikTok/MP4/WebM video banner)
+ * as a permanent Data URI in MongoDB, enforcing a 4 MB ceiling on video banners.
+ */
+export async function compressCoverToDataUri(file, opts = {}) {
+  if (!file) return '';
+  if (file.mimetype?.startsWith('video/')) {
+    const inputPath = file.path;
+    try {
+      const inputBuf = await fs.readFile(inputPath);
+      const maxVideoBytes = opts.maxVideoBytes || 4 * 1024 * 1024;
+      if (inputBuf.length > maxVideoBytes) {
+        throw new Error('Video banner is too large after compression (max 4 MB). Try a shorter clip.');
+      }
+      return `data:${file.mimetype};base64,${inputBuf.toString('base64')}`;
+    } finally {
+      await fs.unlink(inputPath).catch(() => {});
+    }
+  }
+  return compressImageToDataUri(file, opts);
+}

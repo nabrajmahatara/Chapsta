@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, FileText, Image as ImageIcon, Lock, Palette, ShieldCheck, Sparkles, Type, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { compressImageBeforeUpload } from '../utils/compress';
+import { compressImageBeforeUpload, compressVideoCoverBeforeUpload, isVideoMediaUrl } from '../utils/compress';
 import { AVATAR_DECORATIONS, PROFILE_EFFECTS } from '../utils/decorations';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 import DecoratedAvatar from './DecoratedAvatar';
@@ -22,6 +22,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   const [avatarFile, setAvatarFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [savingLabel, setSavingLabel] = useState('Saving...');
 
   useEffect(() => {
     apiFetch(`/follows/stats/${user.id}`)
@@ -32,6 +33,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   async function handleSave(e) {
     e.preventDefault();
     setSaving(true);
+    setSavingLabel('Saving...');
     try {
       const fd = new FormData();
       fd.append('displayName', displayName);
@@ -46,7 +48,20 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
         fd.append('avatar', await compressImageBeforeUpload(avatarFile, { maxWidth: 640, quality: 0.82 }));
       }
       if (coverFile) {
-        fd.append('cover', await compressImageBeforeUpload(coverFile, { maxWidth: 1440, quality: 0.82 }));
+        if (coverFile.type?.startsWith('video/')) {
+          setSavingLabel('Compressing video banner...');
+          fd.append(
+            'cover',
+            await compressVideoCoverBeforeUpload(coverFile, {
+              maxWidth: 720,
+              maxDurationSec: 12,
+              videoBitsPerSecond: 450_000,
+            })
+          );
+          setSavingLabel('Uploading...');
+        } else {
+          fd.append('cover', await compressImageBeforeUpload(coverFile, { maxWidth: 1440, quality: 0.82 }));
+        }
       }
 
       const data = await apiFetch('/users/me', { method: 'PATCH', body: fd });
@@ -60,6 +75,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   }
 
   const coverPreview = coverFile ? URL.createObjectURL(coverFile) : resolveMediaUrl(user.coverUrl);
+  const coverIsVideo = coverFile ? coverFile.type?.startsWith('video/') : isVideoMediaUrl(user.coverUrl);
   const avatarPreview = avatarFile ? URL.createObjectURL(avatarFile) : resolveMediaUrl(user.avatarUrl);
 
   return (
@@ -84,14 +100,25 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
         <form onSubmit={handleSave} className="p-5 space-y-4 overflow-y-auto">
           <div className="relative rounded-2xl overflow-hidden border border-[var(--line-card)] bg-[var(--bg-card)] h-32 flex items-center justify-center">
             {coverPreview ? (
-              <img
-                src={coverPreview}
-                alt="Cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-                className="h-full w-full object-cover"
-              />
+              coverIsVideo ? (
+                <video
+                  src={coverPreview}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={coverPreview}
+                  alt="Cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              )
             ) : (
               <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/20" />
             )}
@@ -102,10 +129,10 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
             )}
             <ProfileEffectOverlay effect={profileEffect} />
             <label className="absolute top-2 right-2 z-20 cursor-pointer rounded-full bg-black/65 hover:bg-black/85 px-2.5 py-1 text-[11px] flex items-center gap-1 text-white">
-              <ImageIcon className="h-3 w-3" /> Cover (GIF/PNG/JPG)
+              <ImageIcon className="h-3 w-3" /> Cover (Video/GIF/Img)
               <input
                 type="file"
-                accept="image/gif,image/png,image/jpeg,image/webp"
+                accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
                 className="hidden"
                 onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
               />
@@ -307,7 +334,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
             disabled={saving}
             className="w-full h-11 rounded-xl bg-[var(--butter)] text-[var(--butter-text)] text-xs font-bold hover:brightness-105 disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Save Profile & Theme'}
+            {saving ? savingLabel : 'Save Profile & Theme'}
           </button>
 
           {onOpenLegal && (
