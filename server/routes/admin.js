@@ -29,14 +29,15 @@ router.get('/stats', protect, requireAdmin, async (_req, res) => {
 router.get('/users', protect, requireAdmin, async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
-    if (!q) {
+    if (q.length < 2) {
       return res.json({ users: [] });
     }
-    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const prefixRegex = new RegExp(`^${escaped}`, 'i');
     const users = await User.find({
-      $or: [{ username: regex }, { displayName: regex }],
+      $or: [{ username: prefixRegex }, { displayName: prefixRegex }],
     })
-      .limit(15)
+      .limit(10)
       .sort({ createdAt: 1 });
     res.json({ users: users.map((u) => u.toSafeJSON()) });
   } catch {

@@ -10,18 +10,19 @@ const router = Router();
 router.get('/search', protect, async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
-    // Privacy: do not list registered users when search query is empty
-    if (!q) {
+    // Privacy: require at least 2 characters and prefix-match only (never dump all users)
+    if (q.length < 2) {
       return res.json({ users: [] });
     }
 
-    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const prefixRegex = new RegExp(`^${escaped}`, 'i');
     const filter = {
       _id: { $ne: req.user._id },
-      $or: [{ username: regex }, { displayName: regex }],
+      $or: [{ username: prefixRegex }, { displayName: prefixRegex }],
     };
 
-    const users = await User.find(filter).limit(20).sort({ username: 1 });
+    const users = await User.find(filter).limit(10).sort({ username: 1 });
     const userIds = users.map((u) => u._id);
     const follows = await Follow.find({
       $or: [

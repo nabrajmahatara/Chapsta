@@ -93,9 +93,9 @@ export default function UserProfileCard({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] text-[var(--text-primary)] overflow-hidden shadow-2xl max-h-[90dvh] overflow-y-auto"
+        className="w-full max-w-sm rounded-xl border border-[var(--line-popup)] ring-1 ring-white/5 bg-[var(--bg-popup)] text-[var(--text-primary)] shadow-2xl max-h-[90dvh] overflow-y-auto"
       >
-        <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-card)]">
+        <div className="relative h-32 bg-[var(--bg-card)] flex items-center justify-center border-b border-[var(--line-popup)]">
           {targetUser.coverUrl ? (
             <img
               src={resolveMediaUrl(targetUser.coverUrl)}
@@ -115,18 +115,18 @@ export default function UserProfileCard({
               className="h-full w-full object-cover object-center cursor-pointer select-none"
             />
           ) : (
-            <div className="h-full w-full bg-gradient-to-r from-[var(--wash-blue)]/25 via-[var(--bg-elevated)] to-[var(--butter)]/15" />
+            <div className="h-full w-full bg-[var(--bg-elevated)]" />
           )}
           {targetUser.coverText && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-4 text-center">
-              <span className="text-sm font-semibold text-white drop-shadow">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 px-4 text-center pointer-events-none">
+              <span className="text-sm font-semibold tracking-wide text-white drop-shadow">
                 {targetUser.coverText}
               </span>
             </div>
           )}
           <button
             onClick={onClose}
-            className="absolute top-2.5 right-2.5 rounded-lg bg-black/60 p-1.5 text-white hover:bg-black/80 transition"
+            className="absolute top-2.5 right-2.5 rounded-lg border border-white/15 bg-black/65 p-1.5 text-white hover:bg-black/85 transition"
           >
             <X className="h-4 w-4" />
           </button>
@@ -134,7 +134,7 @@ export default function UserProfileCard({
 
         <div className="px-5 pb-5">
           <div className="relative z-10 -mt-10 mb-3 inline-block">
-            <div className="h-20 w-20 rounded-full border-4 border-[var(--bg-popup)] bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xl font-bold text-slate-950 shadow-lg">
+            <div className="h-20 w-20 rounded-full border-4 border-[var(--bg-popup)] ring-1 ring-[var(--line-popup)] bg-[var(--bg-card)] overflow-hidden flex items-center justify-center text-xl font-bold text-[var(--text-primary)] shadow-lg">
               {targetUser.avatarUrl ? (
                 <img
                   src={resolveMediaUrl(targetUser.avatarUrl)}
@@ -170,7 +170,7 @@ export default function UserProfileCard({
             </h3>
             <VerifiedBadge isVerified={targetUser.isVerified} size="h-4 w-4" />
             {targetUser.role === 'admin' && (
-              <span className="rounded bg-[var(--butter)]/20 text-[var(--butter)] px-1.5 py-0.5 text-[10px] font-semibold">
+              <span className="rounded border border-[var(--butter)]/30 bg-[var(--butter)]/10 text-[var(--butter)] px-1.5 py-0.5 text-[10px] font-semibold">
                 ADMIN
               </span>
             )}
