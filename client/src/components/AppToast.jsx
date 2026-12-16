@@ -8,7 +8,7 @@ export default function AppToast({ toast, durationMs = 5000, onClick, onDismiss 
     <div
       key={toast.id}
       onClick={onClick}
-      className={`fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-88 z-[75] rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl overflow-hidden ${
+      className={`fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 sm:left-auto sm:right-4 sm:w-88 z-[75] rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] shadow-2xl overflow-hidden ${
         onClick ? 'cursor-pointer hover:brightness-105' : ''
       } transition`}
     >

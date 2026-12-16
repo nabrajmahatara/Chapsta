@@ -417,8 +417,8 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
 
   return (
     <div className={`relative flex flex-col h-full ${themeStyle.bg}`}>
-      {/* Line-aligned 56px Discord-mobile style Header */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-2.5 sm:px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
+      {/* Line-aligned 56px Discord-mobile style Header + iPhone safe area */}
+      <div className="min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 flex items-center justify-between px-2.5 sm:px-5 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)]">
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           {onBack && (
             <button
@@ -505,7 +505,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                 onClick={() => setShowOptions(false)}
                 className="fixed inset-0 z-20"
               />
-              <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3.5 shadow-2xl space-y-3">
+              <div className="absolute right-0 top-12 z-30 w-[min(16rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3.5 shadow-2xl space-y-3">
               <div>
                 <label className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1 mb-1">
                   <Palette className="h-3 w-3 text-[var(--wash-blue)]" /> Chat Theme
@@ -598,7 +598,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       )}
 
       {/* Message List (Discord-style rows on Level 2 card wash) */}
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
+      <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-1">
         {messages.length === 0 && (
           <div className="text-center text-xs text-[var(--text-secondary)] mt-12">
             Messages disappear automatically ({MODES.find((m) => m.id === mode)?.label}).
@@ -780,7 +780,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                   setShowMoreEmojis(false);
                   setActiveEmojiMsg(activeEmojiMsg === msg.id ? null : msg.id);
                 }}
-                className="opacity-0 group-hover:opacity-100 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0"
+                className="opacity-75 sm:opacity-0 sm:group-hover:opacity-100 rounded-lg bg-[var(--bg-elevated)] border border-[var(--line-card)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0"
                 title="React"
               >
                 <Smile className="h-3.5 w-3.5" />
@@ -795,8 +795,8 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
                     }}
                     className="fixed inset-0 z-20"
                   />
-                  <div className="absolute z-30 right-3 -top-11 flex flex-col items-end gap-1.5">
-                  <div className="flex items-center gap-1.5 rounded-xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-3 py-1.5 shadow-2xl">
+                  <div className="absolute z-30 right-2 top-full mt-1 max-w-[calc(100vw-2rem)] flex flex-col items-end gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 rounded-xl bg-[var(--bg-popup)] border border-[var(--line-popup)] px-2.5 py-1.5 shadow-2xl">
                     {QUICK_REACTIONS.map((emoji) => (
                       <button
                         key={emoji}
@@ -862,7 +862,7 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       ) : (
         <form
           onSubmit={sendText}
-          className="px-3 py-2.5 sm:px-4 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)]"
+          className="px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)]"
         >
           <input
             ref={fileRef}

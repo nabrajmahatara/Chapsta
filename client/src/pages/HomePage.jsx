@@ -238,11 +238,9 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
       data-theme={user.appTheme || 'midnight'}
       className="h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)] wash-glow overflow-hidden"
     >
-      {/* Zone 1: Global Navigation Rail (hidden when inside a chat to maximize chat space) */}
+      {/* Zone 1: Global Navigation Rail (desktop/tablet; mobile uses iOS-style bottom tab bar below) */}
       <nav
-        className={`${
-          activeConv ? 'hidden' : 'flex'
-        } w-14 sm:w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col items-center justify-between py-3`}
+        className="hidden md:flex w-16 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col items-center justify-between pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-y-auto"
       >
         <div className="flex flex-col items-center gap-2 w-full">
           <div className="h-11 w-11 rounded-xl bg-[var(--butter)] flex items-center justify-center mb-2 shadow">
@@ -356,26 +354,66 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
       <aside
         className={`${
           activeConv ? 'hidden md:flex' : 'flex flex-1 md:flex-none'
-        } md:w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col`}
+        } md:w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col min-w-0`}
       >
-        <div className="h-14 shrink-0 px-4 border-b border-[var(--line-subtle)] flex items-center justify-between">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-sm font-semibold tracking-tight">
+        <div className="min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 px-4 border-b border-[var(--line-subtle)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="md:hidden h-8 w-8 shrink-0 rounded-lg bg-[var(--butter)] flex items-center justify-center shadow-sm">
+              <Flame className="h-4 w-4 text-[var(--butter-text)]" />
+            </div>
+            <span className="text-sm font-semibold tracking-tight truncate">
               {nav === 'chats' && 'Messages'}
               {nav === 'explore' && 'Discover & Requests'}
               {nav === 'archived' && 'Archived'}
             </span>
           </div>
-          <button
-            onClick={() => setShowProfile(true)}
-            className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            title="Edit Profile & Theme"
-          >
-            <Settings className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {!isInstalled && (
+              <button
+                onClick={triggerInstall}
+                className="md:hidden h-9 w-9 rounded-lg flex items-center justify-center text-[var(--butter)] hover:bg-[var(--bg-card)] transition"
+                title="Install Chapsta App"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+            )}
+            {user.role === 'admin' && (
+              <button
+                onClick={() => setShowAdmin(true)}
+                className="md:hidden h-9 w-9 rounded-lg flex items-center justify-center text-sky-400 hover:bg-[var(--bg-card)] transition"
+                title="Admin Panel"
+              >
+                <Shield className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              onClick={() => setShowProfile(true)}
+              className="h-9 w-9 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition"
+              title="Edit Profile & Theme"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+            <button
+              onClick={logout}
+              className="md:hidden h-9 w-9 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-red-300 hover:bg-[var(--bg-card)] transition"
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto">
+          {nav === 'chats' && (
+            <div className="md:hidden">
+              <StoryBar
+                externalStory={externalStory}
+                onClearExternalStory={() => setExternalStory(null)}
+                onStoriesChange={setStories}
+                onOpenMedia={onOpenMedia}
+              />
+            </div>
+          )}
           {nav === 'explore' ? (
             <ExplorePanel onOpenChat={openChat} />
           ) : nav === 'archived' ? (
@@ -598,6 +636,66 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
             </div>
           )}
         </div>
+
+        {/* Mobile iOS-style Bottom Tab Bar (thumb-friendly, safe-area aware) */}
+        <nav className="md:hidden shrink-0 border-t border-[var(--line-subtle)] bg-[var(--bg-rail)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1">
+          <button
+            onClick={() => setNav('chats')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+              nav === 'chats'
+                ? 'text-[var(--butter)] bg-[var(--bg-elevated)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <MessageSquare className="h-5 w-5" />
+            <span>Chats</span>
+          </button>
+
+          <button
+            onClick={() => setNav('explore')}
+            className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+              nav === 'explore'
+                ? 'text-[var(--butter)] bg-[var(--bg-elevated)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <Compass className="h-5 w-5" />
+            <span>Discover</span>
+            {pendingCount > 0 && (
+              <span className="absolute top-1 right-3 h-4 min-w-4 px-1 rounded-full bg-[var(--butter)] text-[var(--butter-text)] text-[9px] font-bold flex items-center justify-center">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setNav('archived')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+              nav === 'archived'
+                ? 'text-[var(--butter)] bg-[var(--bg-elevated)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            <Archive className="h-5 w-5" />
+            <span>Archived</span>
+          </button>
+
+          <button
+            onClick={() => setShowCreateGroup(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium text-[var(--wash-blue)]"
+          >
+            <Plus className="h-5 w-5" />
+            <span>Group</span>
+          </button>
+
+          <button
+            onClick={() => setShowBluetooth(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium text-[var(--wash-blue)]"
+          >
+            <Bluetooth className="h-5 w-5" />
+            <span>Nearby</span>
+          </button>
+        </nav>
       </aside>
 
       {/* Zone 3: Main Story + Chat Canvas (hidden on mobile unless a chat is open) */}
@@ -684,7 +782,7 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
         onDismiss={() => setMessageToast(null)}
       />
       {installTip && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-4 text-xs text-[var(--text-primary)] shadow-2xl flex items-start justify-between gap-3">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 md:left-auto md:right-4 z-50 md:max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-4 text-xs text-[var(--text-primary)] shadow-2xl flex items-start justify-between gap-3">
           <span>{installTip}</span>
           <button
             onClick={() => setInstallTip('')}

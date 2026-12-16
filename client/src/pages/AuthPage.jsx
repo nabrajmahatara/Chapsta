@@ -104,9 +104,9 @@ export default function AuthPage({ onOpenLegal }) {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col pb-[env(safe-area-inset-bottom)]">
       {/* Top 1px editorial header bar */}
-      <header className="h-14 border-b border-[var(--line-subtle)] px-6 flex items-center justify-between">
+      <header className="min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b border-[var(--line-subtle)] px-4 sm:px-6 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img src="/icon-192.png" alt="Chapsta" className="h-6 w-6 rounded-md" />
           <span className="text-sm font-semibold tracking-tight">Chapsta</span>
