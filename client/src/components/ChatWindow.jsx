@@ -127,21 +127,47 @@ export default function ChatWindow({ conversation, peer, onConversationUpdated, 
       if (conversationId === conversation.id) setTheme(nextTheme);
     };
 
+    const syncMessages = () => {
+      apiFetch(`/messages/${conversation.id}`)
+        .then((d) => setMessages(d.messages || []))
+        .catch(() => {});
+    };
+    const onReconnect = () => {
+      socket.emit('conversation:join', conversation.id);
+      syncMessages();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        syncMessages();
+      }
+    };
+    const onUserUpdated = (updated) => {
+      if (updated?.id) {
+        setProfileCardUser((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+      }
+    };
+
+    socket.on('connect', onReconnect);
     socket.on('message:new', onNew);
     socket.on('message:updated', onUpdated);
     socket.on('message:expired', onExpired);
     socket.on('typing:update', onTyping);
     socket.on('conversation:mode', onMode);
     socket.on('conversation:theme', onTheme);
+    socket.on('user:updated', onUserUpdated);
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       socket.emit('conversation:leave', conversation.id);
+      socket.off('connect', onReconnect);
       socket.off('message:new', onNew);
       socket.off('message:updated', onUpdated);
       socket.off('message:expired', onExpired);
       socket.off('typing:update', onTyping);
       socket.off('conversation:mode', onMode);
       socket.off('conversation:theme', onTheme);
+      socket.off('user:updated', onUserUpdated);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [socket, conversation?.id, user.id]);
 

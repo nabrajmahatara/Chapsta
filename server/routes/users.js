@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Follow from '../models/Follow.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
+import { getAcceptedConnectionIds } from '../utils/followGate.js';
 import { compressCoverToDataUri, compressImageToDataUri } from '../utils/compressMedia.js';
 
 const router = Router();
@@ -117,7 +118,18 @@ router.patch(
       }
 
       await req.user.save();
-      res.json({ user: req.user.toSafeJSON() });
+      const safeUser = req.user.toSafeJSON();
+
+      const io = req.app.get('io');
+      if (io) {
+        const connectionIds = await getAcceptedConnectionIds(req.user._id);
+        const targets = new Set([req.user._id.toString(), ...connectionIds]);
+        for (const cid of targets) {
+          io.to(`user:${cid}`).emit('user:updated', safeUser);
+        }
+      }
+
+      res.json({ user: safeUser });
     } catch (err) {
       res.status(400).json({ error: err.message || 'Profile update failed' });
     }

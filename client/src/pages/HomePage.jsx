@@ -67,12 +67,22 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
 
   useEffect(() => {
     const goOffline = () => setIsOffline(true);
-    const goOnline = () => setIsOffline(false);
+    const goOnline = () => {
+      setIsOffline(false);
+      loadSidebar();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadSidebar();
+      }
+    };
     window.addEventListener('offline', goOffline);
     window.addEventListener('online', goOnline);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.removeEventListener('offline', goOffline);
       window.removeEventListener('online', goOnline);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
@@ -183,15 +193,28 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
       }
       loadSidebar();
     };
+    const onUserUpdated = (updated) => {
+      if (!updated?.id) return;
+      if (updated.id === user.id) {
+        setUser((prev) => ({ ...prev, ...updated }));
+      }
+      setActivePeer((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+      setProfileCardUser((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+      loadSidebar();
+    };
+    socket.on('connect', loadSidebar);
     socket.on('follow:update', onRefresh);
     socket.on('message:notify', onMessageNotify);
     socket.on('conversation:mode', onRefresh);
     socket.on('user:verified', onVerified);
+    socket.on('user:updated', onUserUpdated);
     return () => {
+      socket.off('connect', loadSidebar);
       socket.off('follow:update', onRefresh);
       socket.off('message:notify', onMessageNotify);
       socket.off('conversation:mode', onRefresh);
       socket.off('user:verified', onVerified);
+      socket.off('user:updated', onUserUpdated);
     };
   }, [socket, user.id, activeConv?.id, conversations, connections]);
 
