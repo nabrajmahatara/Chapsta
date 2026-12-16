@@ -33,7 +33,9 @@ import AdminModal from '../components/AdminModal';
 import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
 import UserProfileCard from '../components/UserProfileCard';
+import AppToast from '../components/AppToast';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { sendSystemNotification } from '../utils/notify';
 
 export default function HomePage({ onOpenLegal, onOpenMedia }) {
   const { user, setUser, logout } = useAuth();
@@ -96,11 +98,50 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
+
+    const showNoticeToast = (title, body) => {
+      const id = `notice-${Date.now()}`;
+      setMessageToast({ id, title, body });
+      setTimeout(() => {
+        setMessageToast((curr) => (curr?.id === id ? null : curr));
+      }, 5000);
+      if (document.hidden) {
+        sendSystemNotification(title, body);
+      }
+    };
+
+    const onAppInstalled = () => {
+      showNoticeToast('Chapsta Installed!', 'Chapsta is now installed on your device.');
+      sendSystemNotification('Chapsta Installed!', 'Open Chapsta anytime from your home screen.');
+    };
+
+    const onChapstaNotice = (e) => {
+      if (e.detail?.title) {
+        showNoticeToast(e.detail.title, e.detail.body || '');
+      }
+    };
+
+    window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('chapsta:notice', onChapstaNotice);
+    return () => {
+      window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('chapsta:notice', onChapstaNotice);
+    };
   }, []);
 
   useEffect(() => {
     if (!socket) return;
-    const onRefresh = () => loadSidebar();
+    const onRefresh = (data) => {
+      loadSidebar();
+      if (data?.type === 'request' && data.user) {
+        const title = 'New Follow Request';
+        const body = `@${data.user.username} wants to connect with you`;
+        const id = `req-${Date.now()}`;
+        setMessageToast({ id, title, body, avatarUrl: data.user.avatarUrl || '', openExplore: true });
+        setTimeout(() => setMessageToast((curr) => (curr?.id === id ? null : curr)), 5000);
+        if (document.hidden) sendSystemNotification(title, body);
+      }
+    };
     const onMessageNotify = (msg) => {
       loadSidebar();
       if (msg.sender === user.id) return;
@@ -112,13 +153,18 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
         conv?.participants?.find((p) => p.id === msg.sender) ||
         connections.find((c) => c.id === msg.sender);
       const senderName = senderObj?.displayName || senderObj?.username || 'New message';
-      const preview = msg.type === 'snap' ? 'Sent a disappearing snap' : msg.content;
+      const preview =
+        msg.type === 'voice'
+          ? 'Sent a voice message'
+          : msg.type === 'snap'
+          ? 'Sent a disappearing snap'
+          : msg.content;
 
       setMessageToast({
         id: msg.id,
-        senderName,
+        title: senderName,
         avatarUrl: senderObj?.avatarUrl || '',
-        preview,
+        body: preview,
         conv,
         peer: senderObj,
       });
@@ -126,8 +172,8 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
         setMessageToast((curr) => (curr?.id === msg.id ? null : curr));
       }, 5000);
 
-      if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification(senderName, { body: preview });
+      if (document.hidden) {
+        sendSystemNotification(senderName, preview);
       }
     };
     const onVerified = ({ userId, isVerified }) => {
@@ -664,46 +710,17 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
           onOpenMedia={onOpenMedia}
         />
       )}
-      {messageToast && (
-        <div
-          onClick={() => {
-            if (messageToast.conv) openConversation(messageToast.conv);
-            else if (messageToast.peer) openChat(messageToast.peer);
-            setMessageToast(null);
-          }}
-          className="fixed top-4 right-4 z-[60] max-w-xs w-full rounded-xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-3 shadow-2xl flex items-center gap-3 cursor-pointer hover:brightness-105 transition"
-        >
-          <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950">
-            {messageToast.avatarUrl ? (
-              <img
-                src={resolveMediaUrl(messageToast.avatarUrl)}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              messageToast.senderName[0].toUpperCase()
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-              {messageToast.senderName}
-            </p>
-            <p className="text-[11px] text-[var(--text-secondary)] truncate">
-              {messageToast.preview}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMessageToast(null);
-            }}
-            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+      <AppToast
+        toast={messageToast}
+        durationMs={5000}
+        onClick={() => {
+          if (messageToast?.openExplore) setNav('explore');
+          else if (messageToast?.conv) openConversation(messageToast.conv);
+          else if (messageToast?.peer) openChat(messageToast.peer);
+          setMessageToast(null);
+        }}
+        onDismiss={() => setMessageToast(null)}
+      />
       {installTip && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-[var(--line-popup)] bg-[var(--bg-popup)] p-4 text-xs text-[var(--text-primary)] shadow-2xl flex items-start justify-between gap-3">
           <span>{installTip}</span>

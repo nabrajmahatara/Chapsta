@@ -202,3 +202,16 @@
 .animate-chapsta-bar {
   animation: chapstaShimmer 1.2s ease-in-out infinite;
 }
+
+@keyframes chapstaToastDrain {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.animate-toast-drain {
+  animation: chapstaToastDrain linear forwards;
+}
