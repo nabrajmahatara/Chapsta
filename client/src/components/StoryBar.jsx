@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Eye, Plus, X } from 'lucide-react';
+import { ChevronDown, Download, Eye, Plus, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { compressImageBeforeUpload, downloadMediaToDevice } from '../utils/compress';
-import { EXTENDED_REACTIONS, QUICK_REACTIONS } from '../utils/themes';
+import { EXTENDED_REACTIONS, QUICK_REACTIONS, VerifiedBadge } from '../utils/themes';
 import UserProfileCard from './UserProfileCard';
+import SnapCameraModal from './SnapCameraModal';
+import DecoratedAvatar from './DecoratedAvatar';
 
 export default function StoryBar({ externalStory, onClearExternalStory, onStoriesChange, onOpenMedia }) {
   const { socket } = useSocket();
   const [stories, setStories] = useState([]);
   const [activeStory, setActiveStory] = useState(null);
   const [showMoreEmojis, setShowMoreEmojis] = useState(false);
+  const [showViewers, setShowViewers] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const [profileUser, setProfileUser] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const fileRef = useRef(null);
   const longPressRef = useRef(null);
   const didLongPressRef = useRef(false);
 
@@ -30,6 +33,11 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
 
   useEffect(() => {
     loadStories();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') loadStories();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   useEffect(() => {
@@ -43,41 +51,67 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
     if (!socket) return;
     const onNewStory = (story) => {
       setStories((prev) => {
+        if (prev.some((s) => s.id === story.id)) return prev;
         const next = [story, ...prev];
         onStoriesChange?.(next);
         return next;
       });
     };
+    const onStoryView = ({ storyId, viewers }) => {
+      if (!viewers) return;
+      setStories((prev) => prev.map((s) => (s.id === storyId ? { ...s, viewers } : s)));
+      setActiveStory((prev) => (prev && prev.id === storyId ? { ...prev, viewers } : prev));
+    };
+    const onStoryReact = ({ storyId, reactions }) => {
+      if (!reactions) return;
+      setStories((prev) => prev.map((s) => (s.id === storyId ? { ...s, reactions } : s)));
+      setActiveStory((prev) => (prev && prev.id === storyId ? { ...prev, reactions } : prev));
+    };
+
+    socket.on('connect', loadStories);
     socket.on('story:new', onNewStory);
-    return () => socket.off('story:new', onNewStory);
+    socket.on('story:view', onStoryView);
+    socket.on('story:react', onStoryReact);
+    return () => {
+      socket.off('connect', loadStories);
+      socket.off('story:new', onNewStory);
+      socket.off('story:view', onStoryView);
+      socket.off('story:react', onStoryReact);
+    };
   }, [socket]);
 
-  async function handleUpload(e) {
-    const file = e.target.files?.[0];
+  async function handleSnapPost(file, caption = '') {
     if (!file) return;
     setUploading(true);
     try {
-      const compressed = await compressImageBeforeUpload(file, { maxWidth: 1440, quality: 0.82 });
+      const compressed = file.type?.startsWith('video/')
+        ? file
+        : await compressImageBeforeUpload(file, { maxWidth: 1440, quality: 0.82 });
       const fd = new FormData();
       fd.append('media', compressed);
+      if (caption.trim()) fd.append('caption', caption.trim());
       const data = await apiFetch('/stories', { method: 'POST', body: fd });
       setStories((prev) => {
+        if (prev.some((s) => s.id === data.story.id)) return prev;
         const next = [data.story, ...prev];
         onStoriesChange?.(next);
         return next;
       });
-    } catch (err) {
-      alert(err.message);
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
   }
 
   async function openStory(story) {
+    setShowViewers(false);
+    setShowMoreEmojis(false);
     setActiveStory(story);
     try {
-      await apiFetch(`/stories/${story.id}/view`, { method: 'POST' });
+      const data = await apiFetch(`/stories/${story.id}/view`, { method: 'POST' });
+      if (data.viewers) {
+        setActiveStory((prev) => (prev && prev.id === story.id ? { ...prev, viewers: data.viewers } : prev));
+        setStories((prev) => prev.map((s) => (s.id === story.id ? { ...s, viewers: data.viewers } : s)));
+      }
     } catch {
       // ignore
     }
@@ -122,15 +156,8 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
 
   return (
     <div className="h-22 shrink-0 border-b border-[var(--line-subtle)] bg-[var(--bg-rail)] px-5 flex items-center gap-4 overflow-x-auto">
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*,video/*"
-        className="hidden"
-        onChange={handleUpload}
-      />
       <button
-        onClick={() => fileRef.current?.click()}
+        onClick={() => setShowCamera(true)}
         disabled={uploading}
         className="shrink-0 flex flex-col items-center gap-1 group"
       >
@@ -203,9 +230,16 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line-card)]">
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold">@{activeStory.author?.username}</span>
-                <span className="text-[var(--text-secondary)] flex items-center gap-1">
-                  <Eye className="h-3.5 w-3.5" /> {activeStory.viewers?.length || 0}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowViewers((v) => !v)}
+                  className="rounded-full bg-[var(--bg-elevated)] border border-[var(--line-card)] hover:border-[var(--wash-blue)] px-2.5 py-0.5 text-[var(--text-primary)] flex items-center gap-1 transition"
+                  title="See who viewed this snap"
+                >
+                  <Eye className="h-3.5 w-3.5 text-[var(--wash-blue)]" />
+                  <span>{activeStory.viewers?.length || 0}</span>
+                  <ChevronDown className={`h-3 w-3 transition-transform ${showViewers ? 'rotate-180' : ''}`} />
+                </button>
               </div>
               <button
                 onClick={() => setActiveStory(null)}
@@ -214,6 +248,32 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {showViewers && (
+              <div className="px-4 py-2.5 border-b border-[var(--line-card)] bg-[var(--bg-card)] max-h-40 overflow-y-auto space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Seen by ({activeStory.viewers?.length || 0})
+                </p>
+                {!activeStory.viewers || activeStory.viewers.length === 0 ? (
+                  <p className="text-xs text-[var(--text-secondary)]">No views yet.</p>
+                ) : (
+                  activeStory.viewers.map((viewer, idx) => (
+                    <div key={viewer.id || idx} className="flex items-center gap-2 text-xs">
+                      <DecoratedAvatar user={viewer} sizeClass="h-6 w-6" textClass="text-[10px]" />
+                      <span className="font-medium truncate">
+                        {viewer.displayName || viewer.username || 'Viewer'}
+                      </span>
+                      <VerifiedBadge isVerified={viewer.isVerified} />
+                      {viewer.username && (
+                        <span className="text-[11px] text-[var(--text-secondary)] truncate">
+                          @{viewer.username}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
 
             {activeStory.mediaType === 'video' ? (
               <video
@@ -290,6 +350,13 @@ export default function StoryBar({ externalStory, onClearExternalStory, onStorie
             </div>
           </div>
         </div>
+      )}
+
+      {showCamera && (
+        <SnapCameraModal
+          onPost={handleSnapPost}
+          onClose={() => setShowCamera(false)}
+        />
       )}
 
       {profileUser && (

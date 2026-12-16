@@ -9,13 +9,25 @@ import { deleteMediaNow, scheduleMediaDeletion } from '../utils/mediaCleanup.js'
 const router = Router();
 
 function serializeStory(story) {
+  const viewers = (story.viewers || []).map((v) =>
+    v && typeof v === 'object' && v.username
+      ? {
+          id: v._id.toString(),
+          username: v.username,
+          displayName: v.displayName || v.username,
+          avatarUrl: v.avatarUrl || '',
+          isVerified: Boolean(v.isVerified),
+        }
+      : { id: v.toString() }
+  );
   return {
     id: story._id.toString(),
     author: story.author?.toSafeJSON ? story.author.toSafeJSON() : story.author,
     mediaUrl: story.mediaUrl,
     mediaType: story.mediaType,
     caption: story.caption,
-    viewers: (story.viewers || []).map((v) => v.toString()),
+    viewers,
+    viewersCount: viewers.length,
     reactions: (story.reactions || []).map((r) => ({
       userId: r.userId.toString(),
       emoji: r.emoji,
@@ -34,7 +46,8 @@ router.get('/feed', protect, async (req, res) => {
       author: { $in: allowedAuthors },
       expiresAt: { $gt: new Date() },
     })
-      .populate('author', 'username displayName avatarUrl isOnline')
+      .populate('author', 'username displayName avatarUrl isVerified isOnline')
+      .populate('viewers', 'username displayName avatarUrl isVerified')
       .sort({ createdAt: -1 });
 
     res.json({ stories: stories.map(serializeStory) });
@@ -62,13 +75,14 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
       caption: (req.body.caption || '').trim(),
     });
     scheduleMediaDeletion(story.mediaUrl, 24 * 60 * 60 * 1000);
-    await story.populate('author', 'username displayName avatarUrl isOnline');
+    await story.populate('author', 'username displayName avatarUrl isVerified isOnline');
 
     const payload = serializeStory(story);
     const io = req.app.get('io');
     if (io) {
       const connectionIds = await getAcceptedConnectionIds(req.user._id);
-      for (const cid of connectionIds) {
+      const targets = new Set([req.user._id.toString(), ...connectionIds]);
+      for (const cid of targets) {
         io.to(`user:${cid}`).emit('story:new', payload);
       }
     }
@@ -99,7 +113,19 @@ router.post('/:storyId/view', protect, async (req, res) => {
       await story.save();
     }
 
-    res.json({ viewersCount: story.viewers.length });
+    await story.populate('viewers', 'username displayName avatarUrl isVerified');
+    const serialized = serializeStory(story);
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${story.author.toString()}`).emit('story:view', {
+        storyId: serialized.id,
+        viewers: serialized.viewers,
+        viewersCount: serialized.viewersCount,
+      });
+    }
+
+    res.json({ viewersCount: serialized.viewersCount, viewers: serialized.viewers });
   } catch {
     res.status(500).json({ error: 'Failed to record story view' });
   }
@@ -115,7 +141,9 @@ router.post('/:storyId/react', protect, async (req, res) => {
     const story = await Story.findOne({
       _id: req.params.storyId,
       expiresAt: { $gt: new Date() },
-    }).populate('author', 'username displayName avatarUrl isOnline');
+    })
+      .populate('author', 'username displayName avatarUrl isVerified isOnline')
+      .populate('viewers', 'username displayName avatarUrl isVerified');
     if (!story) {
       return res.status(404).json({ error: 'Story expired or not found' });
     }
@@ -135,7 +163,17 @@ router.post('/:storyId/react', protect, async (req, res) => {
     }
 
     await story.save();
-    res.json({ story: serializeStory(story) });
+    const serialized = serializeStory(story);
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${story.author._id.toString()}`).emit('story:react', {
+        storyId: serialized.id,
+        reactions: serialized.reactions,
+      });
+    }
+
+    res.json({ story: serialized });
   } catch {
     res.status(500).json({ error: 'Failed to react to story' });
   }
