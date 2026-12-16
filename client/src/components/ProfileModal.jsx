@@ -7,6 +7,7 @@ import { AVATAR_DECORATIONS, PROFILE_EFFECTS } from '../utils/decorations';
 import { APP_THEMES, USERNAME_FONTS, VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 import DecoratedAvatar from './DecoratedAvatar';
 import ProfileEffectOverlay from './ProfileEffectOverlay';
+import MediaCropModal from './MediaCropModal';
 
 export default function ProfileModal({ onClose, onOpenLegal }) {
   const { user, setUser } = useAuth();
@@ -23,6 +24,7 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
   const [coverFile, setCoverFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savingLabel, setSavingLabel] = useState('Saving...');
+  const [cropJob, setCropJob] = useState(null);
 
   useEffect(() => {
     apiFetch(`/follows/stats/${user.id}`)
@@ -49,16 +51,20 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
       }
       if (coverFile) {
         if (coverFile.type?.startsWith('video/')) {
-          setSavingLabel('Compressing video banner...');
-          fd.append(
-            'cover',
-            await compressVideoCoverBeforeUpload(coverFile, {
-              maxWidth: 720,
-              maxDurationSec: 12,
-              videoBitsPerSecond: 450_000,
-            })
-          );
-          setSavingLabel('Uploading...');
+          if (coverFile._alreadyCompressed) {
+            fd.append('cover', coverFile);
+          } else {
+            setSavingLabel('Compressing video banner...');
+            fd.append(
+              'cover',
+              await compressVideoCoverBeforeUpload(coverFile, {
+                maxWidth: 720,
+                maxDurationSec: 12,
+                videoBitsPerSecond: 450_000,
+              })
+            );
+            setSavingLabel('Uploading...');
+          }
         } else {
           fd.append('cover', await compressImageBeforeUpload(coverFile, { maxWidth: 1440, quality: 0.82 }));
         }
@@ -134,7 +140,11 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
                 type="file"
                 accept="image/gif,image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
                 className="hidden"
-                onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) setCropJob({ file: f, mode: 'cover' });
+                }}
               />
             </label>
           </div>
@@ -158,7 +168,11 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) setCropJob({ file: f, mode: 'avatar' });
+                }}
               />
             </label>
             <div className="min-w-0">
@@ -363,6 +377,18 @@ export default function ProfileModal({ onClose, onOpenLegal }) {
           )}
         </form>
       </div>
+      {cropJob && (
+        <MediaCropModal
+          file={cropJob.file}
+          mode={cropJob.mode}
+          onCancel={() => setCropJob(null)}
+          onConfirm={(outFile) => {
+            if (cropJob.mode === 'avatar') setAvatarFile(outFile);
+            else setCoverFile(outFile);
+            setCropJob(null);
+          }}
+        />
+      )}
     </div>
   );
 }

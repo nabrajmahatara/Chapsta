@@ -42,7 +42,13 @@ export function isVideoMediaUrl(url) {
  */
 export async function compressVideoCoverBeforeUpload(
   file,
-  { maxWidth = 720, maxDurationSec = 12, videoBitsPerSecond = 450_000 } = {}
+  {
+    maxWidth = 720,
+    maxDurationSec = 12,
+    videoBitsPerSecond = 450_000,
+    cropRect = null, // optional normalized { x, y, w, h } in 0..1
+    startTimeSec = 0,
+  } = {}
 ) {
   if (!file || !file.type?.startsWith('video/')) return file;
   if (typeof MediaRecorder === 'undefined') return file;
@@ -69,11 +75,16 @@ export async function compressVideoCoverBeforeUpload(
       video.onerror = reject;
     });
 
-    const srcW = video.videoWidth || 720;
-    const srcH = video.videoHeight || 405;
-    const scale = srcW > maxWidth ? maxWidth / srcW : 1;
-    const width = Math.max(2, Math.round((srcW * scale) / 2) * 2);
-    const height = Math.max(2, Math.round((srcH * scale) / 2) * 2);
+    const fullW = video.videoWidth || 720;
+    const fullH = video.videoHeight || 405;
+    const sx = cropRect ? Math.max(0, Math.round(cropRect.x * fullW)) : 0;
+    const sy = cropRect ? Math.max(0, Math.round(cropRect.y * fullH)) : 0;
+    const sw = cropRect ? Math.max(2, Math.min(fullW - sx, Math.round(cropRect.w * fullW))) : fullW;
+    const sh = cropRect ? Math.max(2, Math.min(fullH - sy, Math.round(cropRect.h * fullH))) : fullH;
+
+    const scale = sw > maxWidth ? maxWidth / sw : 1;
+    const width = Math.max(2, Math.round((sw * scale) / 2) * 2);
+    const height = Math.max(2, Math.round((sh * scale) / 2) * 2);
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -98,17 +109,28 @@ export async function compressVideoCoverBeforeUpload(
     let rafId = 0;
     const drawFrame = () => {
       if (!video.paused && !video.ended) {
-        ctx.drawImage(video, 0, 0, width, height);
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
         rafId = requestAnimationFrame(drawFrame);
       }
     };
 
-    video.currentTime = 0;
+    const safeStart = Math.max(0, Math.min(startTimeSec || 0, Math.max(0, (video.duration || 1) - 0.5)));
+    video.currentTime = safeStart;
+    await new Promise((resolve) => {
+      const onSeeked = () => {
+        video.removeEventListener('seeked', onSeeked);
+        resolve();
+      };
+      video.addEventListener('seeked', onSeeked);
+      setTimeout(resolve, 350);
+    });
+
     recorder.start(250);
     await video.play();
     drawFrame();
 
-    const clipMs = Math.min((video.duration || maxDurationSec) * 1000, maxDurationSec * 1000);
+    const remainingSec = Math.max(0.5, (video.duration || maxDurationSec) - safeStart);
+    const clipMs = Math.min(remainingSec * 1000, maxDurationSec * 1000);
     await new Promise((resolve) => {
       const timer = setTimeout(resolve, clipMs);
       video.onended = () => {
@@ -124,10 +146,12 @@ export async function compressVideoCoverBeforeUpload(
 
     const baseMime = supportedMime.split(';')[0];
     const blob = new Blob(chunks, { type: baseMime });
-    if (blob.size > 0 && (blob.size < file.size || file.size > 2 * 1024 * 1024)) {
+    if (blob.size > 0 && (cropRect || blob.size < file.size || file.size > 2 * 1024 * 1024)) {
       const ext = baseMime === 'video/mp4' ? '.mp4' : '.webm';
       const name = file.name.replace(/\.[^.]+$/, '') + ext;
-      return new File([blob], name, { type: baseMime });
+      const outFile = new File([blob], name, { type: baseMime });
+      outFile._alreadyCompressed = true;
+      return outFile;
     }
     return file;
   } catch {
