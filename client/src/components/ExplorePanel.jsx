@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, MessageCircle, Search, UserCheck, UserPlus, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, resolveMediaUrl } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import { VerifiedBadge, getFontClass } from '../utils/themes';
+import UserProfileCard from './UserProfileCard';
 
 export default function ExplorePanel({ onOpenChat }) {
   const { socket } = useSocket();
@@ -10,6 +11,7 @@ export default function ExplorePanel({ onOpenChat }) {
   const [users, setUsers] = useState([]);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
   const debounceRef = useRef(null);
 
   async function loadData(q = query) {
@@ -140,18 +142,34 @@ export default function ExplorePanel({ onOpenChat }) {
         {users.map((u) => (
           <div
             key={u.id}
-            className="flex items-center justify-between rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] p-2.5"
+            onClick={() => setSelectedUser(u)}
+            className="flex items-center justify-between rounded-xl bg-[var(--bg-card)] border border-[var(--line-card)] hover:bg-[var(--bg-elevated)] p-2.5 cursor-pointer transition"
           >
-            <div className="min-w-0">
-              <div className="flex items-center gap-1">
-                <p className={`text-xs font-semibold truncate ${getFontClass(u.usernameFont)}`}>
-                  {u.displayName}
-                </p>
-                <VerifiedBadge isVerified={u.isVerified} />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--wash-blue)] overflow-hidden flex items-center justify-center text-xs font-bold text-slate-950">
+                {u.avatarUrl ? (
+                  <img
+                    src={resolveMediaUrl(u.avatarUrl)}
+                    alt=""
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="h-full w-full object-cover select-none"
+                  />
+                ) : (
+                  (u.displayName || u.username)[0].toUpperCase()
+                )}
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] truncate">@{u.username}</p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1">
+                  <p className={`text-xs font-semibold truncate ${getFontClass(u.usernameFont)}`}>
+                    {u.displayName}
+                  </p>
+                  <VerifiedBadge isVerified={u.isVerified} />
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)] truncate">@{u.username}</p>
+              </div>
             </div>
-            <div>
+            <div onClick={(e) => e.stopPropagation()}>
               {u.followStatus === 'accepted' ? (
                 <button
                   onClick={() => onOpenChat(u)}
@@ -182,6 +200,20 @@ export default function ExplorePanel({ onOpenChat }) {
           </div>
         ))}
       </div>
+
+      {selectedUser && (
+        <UserProfileCard
+          targetUser={selectedUser}
+          onClose={() => setSelectedUser(null)}
+          onUpdated={() => loadData(query)}
+          onFollowAction={async (action, target) => {
+            if (action === 'follow') await sendFollow(target.id);
+            if (action === 'accept') await acceptRequest(target.followId);
+            if (action === 'chat') onOpenChat(target);
+            setSelectedUser(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -5,7 +5,13 @@ import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { VerifiedBadge, formatFollowCount, getFontClass } from '../utils/themes';
 
-export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpenMedia }) {
+export default function UserProfileCard({
+  targetUser,
+  onClose,
+  onUpdated,
+  onOpenMedia,
+  onFollowAction,
+}) {
   const { user, setUser } = useAuth();
   const { startCall } = useCall();
   const [stats, setStats] = useState({ followersCount: 0, followingCount: 0, hideFollowLists: false });
@@ -23,6 +29,7 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
   if (!targetUser) return null;
   const isSelf = targetUser.id === user.id;
   const isBlocked = (user.blockedUsers || []).includes(targetUser.id);
+  const isConnected = !targetUser.followStatus || targetUser.followStatus === 'accepted';
 
   async function openList(mode) {
     if (listMode === mode) {
@@ -232,24 +239,46 @@ export default function UserProfileCard({ targetUser, onClose, onUpdated, onOpen
 
           {!isSelf && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                onClick={() => {
-                  onClose();
-                  startCall(targetUser, 'voice');
-                }}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-[var(--line-card)] bg-[var(--bg-elevated)] hover:brightness-110 py-2 text-xs font-medium"
-              >
-                <Phone className="h-3.5 w-3.5" /> Voice
-              </button>
-              <button
-                onClick={() => {
-                  onClose();
-                  startCall(targetUser, 'video');
-                }}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] hover:brightness-105 py-2 text-xs font-semibold"
-              >
-                <Video className="h-3.5 w-3.5" /> Video
-              </button>
+              {isConnected ? (
+                <>
+                  <button
+                    onClick={() => {
+                      onClose();
+                      startCall(targetUser, 'voice');
+                    }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-[var(--line-card)] bg-[var(--bg-elevated)] hover:brightness-110 py-2 text-xs font-medium"
+                  >
+                    <Phone className="h-3.5 w-3.5" /> Voice
+                  </button>
+                  <button
+                    onClick={() => {
+                      onClose();
+                      startCall(targetUser, 'video');
+                    }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] hover:brightness-105 py-2 text-xs font-semibold"
+                  >
+                    <Video className="h-3.5 w-3.5" /> Video
+                  </button>
+                </>
+              ) : targetUser.followStatus === 'pending' ? (
+                <span className="flex-1 text-center rounded-lg border border-[var(--line-card)] bg-[var(--bg-elevated)] py-2 text-xs text-[var(--text-secondary)]">
+                  Follow Requested
+                </span>
+              ) : targetUser.followStatus === 'incoming_pending' ? (
+                <button
+                  onClick={() => onFollowAction?.('accept', targetUser)}
+                  className="flex-1 rounded-lg bg-emerald-500/20 text-emerald-300 py-2 text-xs font-semibold"
+                >
+                  Confirm Follow Request
+                </button>
+              ) : (
+                <button
+                  onClick={() => onFollowAction?.('follow', targetUser)}
+                  className="flex-1 rounded-lg bg-[var(--butter)] text-[var(--butter-text)] hover:brightness-105 py-2 text-xs font-semibold"
+                >
+                  Follow
+                </button>
+              )}
               <button
                 onClick={toggleBlock}
                 className="flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/25 text-rose-300 hover:bg-rose-500/25 px-3 py-2 text-xs font-medium"
