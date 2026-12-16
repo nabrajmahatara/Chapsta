@@ -4,6 +4,7 @@ import {
   BellOff,
   Bluetooth,
   CheckCircle2,
+  Clapperboard,
   Compass,
   Download,
   Flame,
@@ -34,6 +35,7 @@ import CreateGroupModal from '../components/CreateGroupModal';
 import BluetoothModal from '../components/BluetoothModal';
 import UserProfileCard from '../components/UserProfileCard';
 import DecoratedAvatar from '../components/DecoratedAvatar';
+import ReelsFeed from '../components/ReelsFeed';
 import AppToast from '../components/AppToast';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { sendSystemNotification } from '../utils/notify';
@@ -283,6 +285,21 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
           </button>
 
           <button
+            onClick={() => {
+              setNav('reels');
+              setActiveConv(null);
+            }}
+            title="YouTube Reels"
+            className={`relative h-11 w-11 rounded-xl flex items-center justify-center transition ${
+              nav === 'reels'
+                ? 'bg-[var(--bg-elevated)] text-[var(--butter)] border border-[var(--line-card)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Clapperboard className="h-5 w-5" />
+          </button>
+
+          <button
             onClick={() => setNav('explore')}
             title="Discover & Follow Requests"
             className={`relative h-11 w-11 rounded-xl flex items-center justify-center transition ${
@@ -379,18 +396,30 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
           activeConv ? 'hidden md:flex' : 'flex flex-1 md:flex-none'
         } md:w-76 shrink-0 border-r border-[var(--line-subtle)] bg-[var(--bg-rail)] flex-col min-w-0`}
       >
-        <div className="min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 px-4 border-b border-[var(--line-subtle)] flex items-center justify-between gap-2">
+        <div className={`${nav === 'reels' ? 'hidden md:flex' : 'flex'} min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 px-4 border-b border-[var(--line-subtle)] items-center justify-between gap-2`}>
           <div className="flex items-center gap-2 min-w-0">
             <div className="md:hidden h-8 w-8 shrink-0 rounded-lg bg-[var(--butter)] flex items-center justify-center shadow-sm">
               <Flame className="h-4 w-4 text-[var(--butter-text)]" />
             </div>
             <span className="text-sm font-semibold tracking-tight truncate">
               {nav === 'chats' && 'Messages'}
+              {nav === 'reels' && 'YouTube Reels'}
               {nav === 'explore' && 'Discover & Requests'}
               {nav === 'archived' && 'Archived'}
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => setNav(nav === 'archived' ? 'chats' : 'archived')}
+              className={`md:hidden h-9 w-9 rounded-lg flex items-center justify-center transition ${
+                nav === 'archived'
+                  ? 'text-[var(--butter)] bg-[var(--bg-card)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+              }`}
+              title="Archived Chats"
+            >
+              <Archive className="h-4 w-4" />
+            </button>
             {!isInstalled && (
               <button
                 onClick={triggerInstall}
@@ -427,6 +456,11 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto">
+          {nav === 'reels' && (
+            <div className="md:hidden h-full">
+              <ReelsFeed />
+            </div>
+          )}
           {nav === 'chats' && (
             <div className="md:hidden">
               <StoryBar
@@ -437,7 +471,14 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
               />
             </div>
           )}
-          {nav === 'explore' ? (
+          {nav === 'reels' ? (
+            <div className="hidden md:block p-4 text-xs text-[var(--text-secondary)] space-y-2">
+              <p className="font-semibold text-[var(--text-primary)]">YouTube Reels</p>
+              <p className="leading-relaxed">
+                Swipe or scroll through YouTube Shorts right inside Chapsta, or click <strong>Add Reel</strong> to share a YouTube Shorts link with everyone.
+              </p>
+            </div>
+          ) : nav === 'explore' ? (
             <ExplorePanel onOpenChat={openChat} />
           ) : nav === 'archived' ? (
             <div className="p-3 space-y-2">
@@ -675,6 +716,21 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
           </button>
 
           <button
+            onClick={() => {
+              setNav('reels');
+              setActiveConv(null);
+            }}
+            title="YouTube Reels"
+            className={`relative h-11 w-11 rounded-xl flex items-center justify-center transition ${
+              nav === 'reels'
+                ? 'bg-[var(--bg-elevated)] text-[var(--butter)] border border-[var(--line-card)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Clapperboard className="h-5 w-5" />
+          </button>
+
+          <button
             onClick={() => setNav('explore')}
             className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
               nav === 'explore'
@@ -692,15 +748,15 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
           </button>
 
           <button
-            onClick={() => setNav('archived')}
+            onClick={() => setNav('reels')}
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
-              nav === 'archived'
+              nav === 'reels'
                 ? 'text-[var(--butter)] bg-[var(--bg-elevated)]'
                 : 'text-[var(--text-secondary)]'
             }`}
           >
-            <Archive className="h-5 w-5" />
-            <span>Archived</span>
+            <Clapperboard className="h-5 w-5" />
+            <span>Reels</span>
           </button>
 
           <button
@@ -736,18 +792,20 @@ export default function HomePage({ onOpenLegal, onOpenMedia }) {
             </button>
           </div>
         )}
-        <div className={activeConv ? 'hidden md:block' : 'block'}>
-          <div className={activeConv ? 'hidden md:block' : 'block'}>
-          <StoryBar
-            externalStory={externalStory}
-            onClearExternalStory={() => setExternalStory(null)}
-            onStoriesChange={setStories}
-            onOpenMedia={onOpenMedia}
-          />
-        </div>
+        <div className={activeConv || nav === 'reels' ? 'hidden md:block' : 'block'}>
+          {nav !== 'reels' && (
+            <StoryBar
+              externalStory={externalStory}
+              onClearExternalStory={() => setExternalStory(null)}
+              onStoriesChange={setStories}
+              onOpenMedia={onOpenMedia}
+            />
+          )}
         </div>
         <div className="flex-1 min-h-0">
-          {activeConv ? (
+          {nav === 'reels' && !activeConv ? (
+            <ReelsFeed />
+          ) : activeConv ? (
             <ChatWindow
               conversation={activeConv}
               peer={activePeer}

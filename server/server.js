@@ -11,6 +11,7 @@ import userRoutes from './routes/users.js';
 import followRoutes from './routes/follows.js';
 import messageRoutes from './routes/messages.js';
 import storyRoutes from './routes/stories.js';
+import reelRoutes from './routes/reels.js';
 import adminRoutes from './routes/admin.js';
 import { registerSocketHandlers } from './sockets/socketHandler.js';
 
@@ -93,6 +94,7 @@ export function createApp() {
   app.use('/api/follows', followRoutes);
   app.use('/api/messages', messageRoutes);
   app.use('/api/stories', storyRoutes);
+  app.use('/api/reels', reelRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use((err, _req, res, _next) => {
